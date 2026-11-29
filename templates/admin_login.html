@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>登录站点控制台｜泓远智联</title>
+  <meta name="robots" content="noindex, nofollow">
+  <link rel="icon" type="image/svg+xml" href="/static/favicon.svg">
+  <link rel="stylesheet" href="/static/site.css">
+  <link rel="stylesheet" href="/static/admin.css">
+</head>
+<body class="login-body">
+  <div class="login-page">
+    <div class="login-shell">
+      <aside class="login-aside">
+        <a class="login-brand" href="/" aria-label="泓远智联首页">
+          <span class="login-brand-mark">HY</span>
+          <span><strong>泓远智联</strong><small>HORIZON INDUSTRIAL AI</small></span>
+        </a>
+        <div class="login-aside-body">
+          <p class="login-kicker is-light">SITE OPERATIONS</p>
+          <h1>让每一次配置<br><em>都安全可控</em></h1>
+          <p class="login-aside-copy">这里是泓远智联官网的运营控制台。页面发布、模块状态与环境配置，仅对授权人员开放。</p>
+          <div class="login-points">
+            <span><i></i>本地环境访问</span>
+            <span><i></i>会话 2 小时有效</span>
+            <span><i></i>操作实时生效</span>
+          </div>
+        </div>
+        <div class="login-aside-foot">
+          <span>HORIZON SITE OPERATIONS</span>
+          <span>2026</span>
+        </div>
+        <div class="login-grid" aria-hidden="true"></div>
+      </aside>
+
+      <main class="login-panel">
+        <div class="login-top">
+          <span class="login-local"><i></i>LOCAL ACCESS</span>
+          <a href="/">返回官网 <span aria-hidden="true">↗</span></a>
+        </div>
+
+        <div class="login-form-wrap">
+          <p class="login-kicker">ADMIN SIGN IN</p>
+          <h2>登录站点控制台</h2>
+          <p class="login-sub">请输入管理员账号与密码。登录后可管理页面模块与站点配置。</p>
+
+          {{login_banner}}
+
+          <form class="login-form" method="post" action="/admin/login">
+            <label class="login-field">
+              <span>管理员账号</span>
+              <input type="text" name="username" placeholder="请输入账号" autocomplete="username" required autofocus>
+            </label>
+            <label class="login-field">
+              <span>密码</span>
+              <input type="password" name="password" placeholder="请输入密码" autocomplete="current-password" required>
+            </label>
+            <button class="btn btn-dark login-submit" type="submit">登录 <span aria-hidden="true">→</span></button>
+          </form>
+
+          <div class="login-note">
+            <svg viewBox="0 0 20 20" aria-hidden="true"><rect x="4.5" y="9" width="11" height="8" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M7 9V6.8a3 3 0 0 1 6 0V9" fill="none" stroke="currentColor" stroke-width="1.3"/></svg>
+            <span>仅允许通过 127.0.0.1 访问。连续 8 次登录失败将暂时锁定。</span>
+          </div>
+        </div>
+
+        <footer class="login-foot">
+          <span>© 2026 上海泓远智联科技有限公司</span>
+          <span>仅限授权人员</span>
+        </footer>
+      </main>
+    </div>
+  </div>
+</body>
+</html>

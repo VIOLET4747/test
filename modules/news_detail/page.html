@@ -1,0 +1,55 @@
+<section class="page-hero page-hero-paper">
+  <div class="container">
+    <nav class="breadcrumb" aria-label="面包屑">
+      <a href="/">首页</a><span>/</span><a href="/news">新闻中心</a><span>/</span><span>正文</span>
+    </nav>
+    <div class="article-head">
+      <span class="article-category">{{article_category}}</span>
+      <h1>{{article_title}}</h1>
+      <div class="article-meta">
+        <span>{{article_date}}</span>
+        <span class="meta-divider"></span>
+        <span>泓远品牌中心</span>
+        <span class="meta-divider"></span>
+        <span>约 4 分钟阅读</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section article-section">
+  <div class="container article-layout">
+    <article class="article-body">
+      {{article_content}}
+      <footer class="article-footer">
+        <div class="article-tags">
+          <span>标签</span>
+          <a href="/news">{{article_category}}</a>
+          <a href="/news">工业智能</a>
+          <a href="/solutions">智能制造</a>
+        </div>
+        <div class="article-share">
+          <span>分享</span>
+          <a href="#" aria-label="分享到微信" title="分享到微信">微信</a>
+          <a href="#" aria-label="分享到微博" title="分享到微博">微博</a>
+          <button type="button" data-copy-link>复制链接</button>
+        </div>
+      </footer>
+    </article>
+
+    <aside class="article-aside">
+      <div class="aside-card">
+        <p class="section-kicker">RELATED</p>
+        <h2>相关阅读</h2>
+        <div class="related-list">
+          {{related_items}}
+        </div>
+      </div>
+      <div class="aside-cta">
+        <p>想进一步了解方案？</p>
+        <h2>和行业顾问聊一聊</h2>
+        <a class="btn btn-light" href="/contact">预约沟通 <span aria-hidden="true">→</span></a>
+      </div>
+    </aside>
+  </div>
+</section>

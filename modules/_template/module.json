@@ -1,0 +1,10 @@
+{
+  "id": "example_page",
+  "name": "示例页面",
+  "route": "/example",
+  "vuln_type": "示例漏洞",
+  "vuln_short": "DEMO",
+  "description": "复制此目录并修改字段，即可新增一个可开关的漏洞页面。",
+  "default_page_enabled": true,
+  "default_enabled": false
+}

@@ -1,0 +1,43 @@
+<section class="search-hero">
+  <div class="container">
+    <nav class="breadcrumb" aria-label="面包屑">
+      <a href="/">首页</a><span>/</span><span>站内搜索</span>
+    </nav>
+    <div class="search-hero-inner">
+      <p class="section-kicker">SITE SEARCH</p>
+      <h1>{{search_heading}}</h1>
+      <form class="search-page-form" action="/search" method="get" role="search">
+        <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.8" cy="8.8" r="5.6" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="m13 13 4 4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+        <input type="search" name="q" value="{{search_query_value}}" placeholder="搜索新闻、解决方案或行业洞察" aria-label="搜索关键词" autocomplete="off">
+        <button class="btn btn-dark" type="submit">搜索</button>
+      </form>
+      <p class="search-summary">{{result_summary}}</p>
+    </div>
+  </div>
+</section>
+
+<section class="section search-section">
+  <div class="container search-layout">
+    <div class="search-results">
+      {{results_html}}
+    </div>
+    <aside class="search-aside">
+      <div class="aside-card">
+        <h2>热门搜索</h2>
+        <div class="tag-cloud">
+          <a href="/search?q=智能工厂">智能工厂</a>
+          <a href="/search?q=工业AI">工业 AI</a>
+          <a href="/search?q=预测性维护">预测性维护</a>
+          <a href="/search?q=碳中和">碳中和</a>
+          <a href="/search?q=边缘计算">边缘计算</a>
+        </div>
+      </div>
+      <div class="aside-card">
+        <h2>推荐阅读</h2>
+        <a class="aside-link" href="/news/detail?id=1">泓远智联完成 C 轮融资，加速工业 AI 平台研发 <span>→</span></a>
+        <a class="aside-link" href="/news/detail?id=4">从“看得见”到“算得准”：工业 AI 落地的三个关键阶段 <span>→</span></a>
+        <a class="aside-link" href="/solutions">了解智能制造解决方案 <span>→</span></a>
+      </div>
+    </aside>
+  </div>
+</section>

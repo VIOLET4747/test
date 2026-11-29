@@ -1,0 +1,115 @@
+<section class="page-hero page-hero-dark page-hero-contact">
+  <div class="page-hero-grid-bg" aria-hidden="true"></div>
+  <div class="container">
+    <nav class="breadcrumb is-light" aria-label="面包屑">
+      <a href="/">首页</a><span>/</span><span>联系我们</span>
+    </nav>
+    <div class="page-hero-split">
+      <div class="page-hero-copy">
+        <p class="section-kicker is-light">CONTACT US</p>
+        <h1>让我们聊聊<br>您的现场问题</h1>
+        <p>无论是方案咨询、产品演示还是项目合作，留下您的需求，我们的行业顾问会在 1 个工作日内与您联系。</p>
+      </div>
+      <div class="contact-hero-card">
+        <span>服务热线</span>
+        <a href="tel:4008206677">400-820-6677</a>
+        <p>周一至周五 9:00 – 18:00</p>
+        <div class="contact-hero-line"></div>
+        <span>商务合作</span>
+        <a href="mailto:hello@horizon-iiot.com">hello@horizon-iiot.com</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section contact-section">
+  <div class="container contact-layout">
+    <div class="contact-main">
+      <div class="contact-form-head">
+        <p class="section-kicker">GET IN TOUCH</p>
+        <h2>预约沟通</h2>
+        <p>请尽量填写完整信息，以便我们更准确地理解您的需求。</p>
+      </div>
+      {{form_banner}}
+      <form class="contact-form" action="/contact" method="post">
+        <div class="form-row">
+          <label class="form-field">
+            <span>姓名 <em>*</em></span>
+            <input type="text" name="name" placeholder="您的姓名" required autocomplete="name">
+          </label>
+          <label class="form-field">
+            <span>公司</span>
+            <input type="text" name="company" placeholder="公司名称" autocomplete="organization">
+          </label>
+        </div>
+        <div class="form-row">
+          <label class="form-field">
+            <span>电话 <em>*</em></span>
+            <input type="tel" name="phone" placeholder="手机或座机" autocomplete="tel">
+          </label>
+          <label class="form-field">
+            <span>邮箱</span>
+            <input type="email" name="email" placeholder="name@company.com" autocomplete="email">
+          </label>
+        </div>
+        <label class="form-field">
+          <span>您关注的方向</span>
+          <select name="interest">
+            <option value="">请选择</option>
+            <option>智能工厂</option>
+            <option>工业物联网平台</option>
+            <option>能源与碳管理</option>
+            <option>设备预测性维护</option>
+            <option>渠道与生态合作</option>
+            <option>其他</option>
+          </select>
+        </label>
+        <label class="form-field">
+          <span>需求描述</span>
+          <textarea name="message" rows="5" placeholder="例如：我们有三座工厂，希望统一设备数据并做产线效率分析……"></textarea>
+        </label>
+        <label class="form-consent">
+          <input type="checkbox" name="consent" value="1" required>
+          <span>我已阅读并同意 <a href="/privacy">隐私政策</a>，同意泓远智联使用以上信息与我联系。</span>
+        </label>
+        <button class="btn btn-dark btn-submit" type="submit">提交需求 <span aria-hidden="true">→</span></button>
+        <p class="form-note">我们不会将您的信息用于任何与本次咨询无关的用途。</p>
+      </form>
+    </div>
+
+    <aside class="contact-aside">
+      <div class="contact-card">
+        <span class="contact-card-label">HEADQUARTERS</span>
+        <h3>上海总部</h3>
+        <p>上海市浦东新区张江路 88 号<br>泓远中心 12F</p>
+        <a href="tel:02168886677">021-6888 6677</a>
+      </div>
+      <div class="contact-card">
+        <span class="contact-card-label">CUSTOMER SUPPORT</span>
+        <h3>客户支持</h3>
+        <p>已交付客户可通过客户成功团队获取支持。</p>
+        <a href="mailto:support@horizon-iiot.com">support@horizon-iiot.com</a>
+      </div>
+      <div class="contact-card">
+        <span class="contact-card-label">MEDIA</span>
+        <h3>媒体联络</h3>
+        <p>品牌资料、采访与活动合作。</p>
+        <a href="mailto:pr@horizon-iiot.com">pr@horizon-iiot.com</a>
+      </div>
+      <div class="contact-note">
+        <h3>来访提示</h3>
+        <p>来访前请提前与对接同事预约，前台将协助您完成访客登记。园区地下车库可提供临时停车位。</p>
+      </div>
+    </aside>
+  </div>
+</section>
+
+<section class="contact-offices">
+  <div class="container">
+    <div class="office-grid">
+      <div class="office-card"><span>EAST CHINA</span><h3>苏州办公室</h3><p>苏州市工业园区星湖街 328 号<br>创意产业园 B 座 8F</p><a href="tel:051262886677">0512-6288 6677</a></div>
+      <div class="office-card"><span>SOUTH CHINA</span><h3>深圳办公室</h3><p>深圳市南山区科技南十二路 18 号<br>长虹科技大厦 15F</p><a href="tel:075586996677">0755-8699 6677</a></div>
+      <div class="office-card"><span>SOUTHWEST</span><h3>成都办公室</h3><p>成都市高新区天府大道中段 666 号<br>菁蓉汇 3 号楼 9F</p><a href="tel:02868686677">028-6868 6677</a></div>
+    </div>
+  </div>
+</section>

@@ -1,0 +1,7 @@
+__pycache__/
+*.pyc
+data/site.db
+data/modules.json
+.playwright-cli/
+.preview/
+*.log

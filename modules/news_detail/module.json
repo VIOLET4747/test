@@ -1,0 +1,9 @@
+{
+  "id": "news_detail",
+  "name": "新闻详情",
+  "route": "/news/detail",
+  "vuln_type": "SQL 注入",
+  "vuln_short": "SQLi",
+  "description": "新闻编号被直接拼接进 SQL 查询。关闭后页面保持正常访问，查询改为参数化执行。",
+  "default_enabled": true
+}

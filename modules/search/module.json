@@ -1,0 +1,9 @@
+{
+  "id": "search",
+  "name": "站内搜索",
+  "route": "/search",
+  "vuln_type": "反射型 XSS",
+  "vuln_short": "XSS",
+  "description": "搜索关键词未经转义直接输出到结果页。关闭后关键词正常转义，搜索功能不受影响。",
+  "default_enabled": true
+}

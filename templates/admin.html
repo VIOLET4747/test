@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>站点控制台｜泓远智联</title>
+  <meta name="robots" content="noindex, nofollow">
+  <link rel="icon" type="image/svg+xml" href="/static/favicon.svg">
+  <link rel="stylesheet" href="/static/site.css">
+  <link rel="stylesheet" href="/static/admin.css">
+</head>
+<body class="admin-body">
+  <header class="admin-header">
+    <div class="admin-header-inner">
+      <a class="admin-brand" href="/admin">
+        <span class="admin-brand-mark">HY</span>
+        <span><strong>泓远智联</strong><small>站点控制台</small></span>
+      </a>
+      <div class="admin-header-actions">
+        <span class="admin-env"><i></i>LOCAL</span>
+        <a href="/admin/guide">题解与配置</a>
+        <a href="/" target="_blank" rel="noopener">查看网站 <span aria-hidden="true">↗</span></a>
+        <form class="admin-logout-form" method="post" action="/admin/logout">
+          <button class="admin-logout" type="submit">退出</button>
+        </form>
+      </div>
+    </div>
+  </header>
+
+  <main class="admin-main">
+    <div class="admin-page-head">
+      <div>
+        <p class="admin-kicker">SITE OPERATIONS</p>
+        <h1>页面模块</h1>
+        <p>每个模块有两组独立开关：页面访问控制路由是否开放，漏洞模式控制页面使用漏洞实现还是安全实现。</p>
+      </div>
+      <div class="admin-summary">
+        <div><strong>{{page_count}}</strong><span>页面在线</span></div>
+        <div><strong>{{vuln_count}}</strong><span>漏洞开启</span></div>
+        <div><strong>{{module_count}}</strong><span>模块总数</span></div>
+      </div>
+    </div>
+
+    {{admin_banner}}
+    {{load_errors}}
+
+    <section class="admin-panel">
+      <div class="admin-panel-head">
+        <div>
+          <h2>页面与漏洞开关</h2>
+          <p>两组开关均立即生效，无需重启服务。</p>
+        </div>
+        <span class="admin-legend"><i class="is-on"></i>开启 <i class="is-off"></i>关闭</span>
+      </div>
+      <div class="module-list">
+        {{module_rows}}
+      </div>
+    </section>
+
+    <section class="admin-panel admin-extend">
+      <div>
+        <p class="admin-kicker">EXTEND</p>
+        <h2>添加新的漏洞页面</h2>
+        <p>在 <code>modules/</code> 下新建一个目录，放入 <code>module.json</code>、<code>handler.py</code> 和对应页面模板，然后重新扫描即可出现在上方列表。</p>
+      </div>
+      <form method="post" action="/admin/reload">
+        <button class="admin-outline-btn" type="submit">重新扫描模块 <span aria-hidden="true">↻</span></button>
+      </form>
+    </section>
+
+    <section class="admin-note">
+      <strong>本地环境</strong>
+      <p>控制台仅允许 127.0.0.1 访问，不会出现在公开导航中。页面下线后，公开链接会返回 404；若将站点部署到公网，请先移除或保护该入口。</p>
+    </section>
+  </main>
+
+  <footer class="admin-footer">
+    <span>泓远智联 · 站点控制台</span>
+    <span>Horizon Site Operations / 2026</span>
+  </footer>
+</body>
+</html>

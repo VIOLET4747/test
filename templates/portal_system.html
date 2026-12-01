@@ -1,0 +1,97 @@
+<section class="page-hero page-hero-paper page-hero-narrow portal-hero">
+  <div class="container">
+    <nav class="breadcrumb" aria-label="面包屑">
+      <a href="/">首页</a><span>/</span><a href="/portal">客户服务中心</a><span>/</span><a href="/portal/admin">运营后台</a><span>/</span><span>系统管理</span>
+    </nav>
+    <div class="portal-hero-line">
+      <div>
+        <p class="section-kicker">SYSTEM</p>
+        <h1>系统管理</h1>
+        <p class="legal-meta">当前登录：{{admin_name}} · 仅管理员可操作</p>
+      </div>
+      <div class="portal-hero-actions">
+        <a class="btn btn-outline btn-sm" href="/portal/admin">返回运营后台</a>
+        <form method="post" action="/portal/logout">
+          <button class="btn btn-outline btn-sm" type="submit">退出登录</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section portal-section">
+  <div class="container">
+    {{banner}}
+
+    <section class="portal-card">
+      <div class="portal-card-head">
+        <h2>成员账号</h2>
+        <span>共 {{member_count}} 个账号</span>
+      </div>
+      <div class="portal-table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr><th>成员</th><th>单位</th><th>邮箱</th><th>角色</th><th>状态</th><th>操作</th></tr>
+          </thead>
+          <tbody>{{member_rows}}</tbody>
+        </table>
+      </div>
+      <div class="system-actions">
+        <a class="btn btn-outline btn-sm" href="/portal/admin/export">导出成员 CSV</a>
+      </div>
+    </section>
+
+    <section class="portal-card">
+      <div class="portal-card-head">
+        <h2>站点公告</h2>
+        <span>显示在官网顶部</span>
+      </div>
+      <form class="portal-form" method="post" action="/portal/admin/settings">
+        <label class="form-field">
+          <span>公告内容（留空并取消勾选即可关闭）</span>
+          <textarea name="announcement" rows="3" placeholder="例如：11 月 30 日 22:00 起平台进行例行维护。">{{announcement_value}}</textarea>
+        </label>
+        <label class="form-consent">
+          <input type="checkbox" name="enabled" value="1"{{announcement_checked}}>
+          <span>在官网顶部展示这条公告</span>
+        </label>
+        <button class="btn btn-dark" type="submit">保存公告 <span aria-hidden="true">→</span></button>
+      </form>
+    </section>
+
+    <section class="portal-card">
+      <div class="portal-card-head">
+        <h2>运维任务</h2>
+        <span>最近执行：{{last_maintenance}}</span>
+      </div>
+      <div class="system-actions">
+        <form method="post" action="/portal/admin/maintenance">
+          <input type="hidden" name="task" value="cache">
+          <button class="btn btn-outline btn-sm" type="submit">清理缓存</button>
+        </form>
+        <form method="post" action="/portal/admin/maintenance">
+          <input type="hidden" name="task" value="index">
+          <button class="btn btn-outline btn-sm" type="submit">重建检索索引</button>
+        </form>
+        <form method="post" action="/portal/admin/maintenance">
+          <input type="hidden" name="task" value="backup">
+          <button class="btn btn-outline btn-sm" type="submit">生成数据库备份</button>
+        </form>
+      </div>
+      <p class="form-note">任务会直接写入 <code>data/runtime</code> 与 <code>data/backups</code>，并记入操作审计。</p>
+    </section>
+
+    <section class="portal-card">
+      <div class="portal-card-head">
+        <h2>操作审计</h2>
+        <span>最近 {{audit_count}} 条</span>
+      </div>
+      <div class="portal-table-wrap">
+        <table class="data-table">
+          <thead><tr><th>时间</th><th>操作人</th><th>动作</th><th>详情</th></tr></thead>
+          <tbody>{{audit_rows}}</tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+</section>

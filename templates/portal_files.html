@@ -1,0 +1,75 @@
+<section class="page-hero page-hero-paper page-hero-narrow portal-hero">
+  <div class="container">
+    <nav class="breadcrumb" aria-label="面包屑">
+      <a href="/">首页</a><span>/</span><a href="/portal">客户服务中心</a><span>/</span><span>工单附件</span>
+    </nav>
+    <div class="portal-hero-line">
+      <div>
+        <p class="section-kicker">ATTACHMENTS</p>
+        <h1>工单附件</h1>
+        <p class="legal-meta">上传现场照片、设备日志与配置文件，便于服务团队定位问题。</p>
+      </div>
+      <div class="portal-hero-actions">
+        <a class="btn btn-outline btn-sm" href="/portal">返回我的看板</a>
+        <form method="post" action="/portal/logout">
+          <button class="btn btn-outline btn-sm" type="submit">退出登录</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section portal-section">
+  <div class="container">
+    {{banner}}
+
+    <div class="portal-layout">
+      <div class="portal-main">
+        <section class="portal-card">
+          <div class="portal-card-head">
+            <h2>上传附件</h2>
+            <span>单个文件不超过 {{max_size}}</span>
+          </div>
+          <form class="portal-form" method="post" action="/portal/files" enctype="multipart/form-data">
+            <label class="form-field">
+              <span>选择文件</span>
+              <input type="file" name="attachment" required>
+            </label>
+            <button class="btn btn-dark" type="submit">上传 <span aria-hidden="true">→</span></button>
+            <p class="form-note">上传后可在下方列表中直接查看，服务团队会同步收到通知。</p>
+          </form>
+        </section>
+
+        <section class="portal-card">
+          <div class="portal-card-head">
+            <h2>我的附件</h2>
+            <span>共 {{file_count}} 个</span>
+          </div>
+          <div class="portal-table-wrap">
+            <table class="data-table">
+              <thead><tr><th>文件</th><th>类型</th><th>大小</th><th>上传时间</th></tr></thead>
+              <tbody>{{file_rows}}</tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+
+      <aside class="portal-side">
+        <div class="aside-card">
+          <h2>上传说明</h2>
+          <ul class="portal-feature-list">
+            <li><strong>现场照片</strong><span>设备铭牌、告警画面、接线现场</span></li>
+            <li><strong>日志与配置</strong><span>网关日志、采集器配置导出文件</span></li>
+            <li><strong>大小限制</strong><span>单个文件不超过 {{max_size}}</span></li>
+          </ul>
+        </div>
+        <div class="aside-card">
+          <h2>需要人工支持</h2>
+          <p class="portal-manager">客户成功中心<span>周一至周五 9:00 – 18:00</span></p>
+          <a class="aside-link" href="mailto:support@horizon-iiot.com">support@horizon-iiot.com <span>→</span></a>
+          <a class="aside-link" href="tel:4008206677">400-820-6677 <span>→</span></a>
+        </div>
+      </aside>
+    </div>
+  </div>
+</section>

@@ -39,7 +39,7 @@
 | `templates/admin_login.html` | 管理员登录页 |
 | `templates/admin.html` | 控制台首页 |
 | `templates/guide.html` | 题解与配置页面 |
-| `templates/portal_*.html` | 客户门户的登录页、看板、运营后台 |
+| `templates/portal_*.html` | 客户门户的登录页、看板、运营后台、附件、工单详情、系统管理 |
 | `static/site.css` | 官网与门户样式 |
 | `static/admin.css` | 控制台、登录页、题解页样式 |
 | `config/admin.json` | 管理员密码哈希（不保存明文） |
@@ -47,8 +47,11 @@
 | `downloads/` | 产品资料查阅页面可读取的资料目录 |
 | `data/modules.json` | 自动生成，保存每个模块的 page/vuln 开关状态 |
 | `data/auth.json` | 自动生成，保存 JWT 鉴权模式（弱密钥 / 安全） |
+| `data/portal.json` | 自动生成，保存门户功能的漏洞开关（上传 / 工单详情） |
 | `data/jwt_secret.key` | 自动生成，安全模式使用的随机密钥 |
-| `data/site.db` | 自动生成，包含新闻、旧用户表、门户成员、工单与设备 |
+| `data/uploads/` | 自动生成，附件上传落盘目录 |
+| `data/runtime/`、`data/backups/` | 自动生成，运维任务产物 |
+| `data/site.db` | 自动生成，包含新闻、旧用户表、门户成员、工单、设备、附件、设置与审计 |
 
 ### 修改后的最低验证
 
@@ -157,7 +160,15 @@ python tools/reset_admin_password.py
 | --- | --- | --- |
 | `/portal/login` | 账号登录，签发 `hy_portal_token` | 公开 |
 | `/portal` | 我的工单、接入设备与账号信息 | 登录用户 |
+| `/portal/ticket?id=` | 工单详情（漏洞：越权查看他人工单） | 登录用户 |
+| `/portal/files` | 附件上传与列表（漏洞：不受限文件上传） | 登录用户 |
+| `/portal/files/raw?name=` | 查看/下载附件（漏洞：不校验归属） | 登录用户 |
 | `/portal/admin` | 全部成员、全部工单，可修改工单状态 | `role=admin` |
+| `/portal/admin/system` | 系统管理：成员、公告、运维、审计 | `role=admin` |
+| `/portal/admin/member` | 修改角色 / 禁用账号 / 重置密码（POST） | `role=admin` |
+| `/portal/admin/settings` | 站点公告（POST） | `role=admin` |
+| `/portal/admin/maintenance` | 清理缓存 / 重建索引 / 生成备份（POST） | `role=admin` |
+| `/portal/admin/export` | 导出成员 CSV | `role=admin` |
 | `/portal/logout` | 清除 Cookie | 登录用户 |
 
 演示账号（口令统一为 `Horizon@2026`，仅用于本地演练，与管理员密码无关）：
@@ -199,6 +210,8 @@ python tools/reset_admin_password.py
 | `search` | 站内搜索 | `/search` | 反射型 XSS | 上线 | 开启 |
 | `service_diagnose` | 设备连通性诊断 | `/service/diagnose` | OS 命令注入 | 上线 | 开启 |
 | `resource_view` | 产品资料查阅 | `/resources/view` | 任意文件读取 | 上线 | 开启 |
+| 门户功能 | 工单附件上传 | `/portal/files` | 不受限文件上传 | 需登录 | 开启 |
+| 门户功能 | 工单详情 | `/portal/ticket` | 越权访问（IDOR） | 需登录 | 开启 |
 | 平台鉴权 | 客户服务中心 / 控制台 | `/portal/*`、`/admin` | JWT 弱密钥越权 | — | 开启（弱密钥模式） |
 
 每个页面模块在控制台有两个独立开关：
@@ -208,6 +221,8 @@ python tools/reset_admin_password.py
 | 上线 | 开启 | 页面可访问，可触发漏洞 |
 | 上线 | 关闭 | 页面正常，但使用安全实现 |
 | 下线 | 任意 | 路由返回 404 |
+
+门户功能（上传、工单详情）需要登录，没有独立的「页面访问」开关，漏洞开关在控制台的「门户功能（需登录）」面板，状态保存在 `data/portal.json`。
 
 JWT 不在模块列表中，使用「平台鉴权（JWT）」面板单独切换。
 
@@ -274,6 +289,51 @@ JWT 不在模块列表中，使用「平台鉴权（JWT）」面板单独切换�
 
 对应代码：`modules/resource_view/handler.py`。
 
+### 文件上传摘要
+
+入口：`/portal/files`（需要先登录普通用户）
+
+```text
+# 上传任意扩展名的文件
+curl -b cookie.txt -F "attachment=@poc.html;type=text/html" http://127.0.0.1:8080/portal/files
+
+# 访问上传结果
+/portal/files/raw?name=poc.html
+```
+
+漏洞模式只限制 2 MB，保留原始文件名与扩展名，按扩展名推断 MIME 并以 `inline` 返回，`.html` / `.svg` 可形成存储型 XSS；`raw` 接口只按文件名查询，不校验归属，可以读取他人附件。关闭后只允许 PNG / JPG / GIF / PDF，随机重命名，强制 `Content-Disposition: attachment`，并校验附件归属。
+
+对应代码：`portal.py` 的 `save_upload()`、`get_upload_record()`、`parse_multipart()`。
+
+### 工单越权摘要
+
+入口：`/portal/ticket?id=1`（需要先登录）
+
+```text
+/portal/ticket?id=5
+/portal/ticket?id=1
+```
+
+漏洞模式只按 id 查询工单，任何登录用户都能查看其他客户的单位、邮箱与问题描述；关闭后在 SQL 中附加 `AND t.member_id = ?`，他人工单返回 404。
+
+对应代码：`portal.py` 的 `get_ticket()`。
+
+### 管理员系统功能摘要
+
+`/portal/admin/system` 只对 `role=admin` 开放，普通用户访问返回 403。拿到管理员身份后可以：
+
+| 功能 | 接口 | 效果 |
+| --- | --- | --- |
+| 修改角色 | `POST /portal/admin/member`（action=role） | 提升/降级成员，禁止改自己、禁止降级最后一个管理员 |
+| 禁用账号 | `POST /portal/admin/member`（action=status） | 被禁用账号无法登录（安全模式下 token 也会失效） |
+| 重置密码 | `POST /portal/admin/member`（action=reset） | 生成一次性临时密码并在页面展示 |
+| 站点公告 | `POST /portal/admin/settings` | 写入 `settings` 表，官网顶部出现公告条 |
+| 运维任务 | `POST /portal/admin/maintenance` | 清理缓存、重建索引、生成数据库备份 |
+| 导出成员 | `GET /portal/admin/export` | 下载全部成员 CSV |
+| 操作审计 | `GET /portal/admin/system` | 所有管理操作按时间倒序记录 |
+
+所有操作写入 `audit_logs` 表。这些功能演示的是“越权后的实际危害”：从普通用户提升到管理员后，可以修改他人角色、禁用账号、导出客户数据。
+
 
 ---
 
@@ -315,7 +375,22 @@ GET /news/detail?id=1
 /portal/admin/*  → 额外要求 role=admin（弱密钥模式下直接读 token 声明）
 ```
 
-模块扫描发生在服务启动和点击「重新扫描模块」时。模块开关状态保存在 `data/modules.json`，鉴权模式保存在 `data/auth.json`。
+附件与系统管理：
+
+```text
+POST /portal/files
+  └─ parse_multipart()
+       ├─ 漏洞模式：保留原文件名与扩展名 → data/uploads/
+       └─ 安全模式：白名单扩展名 + 随机名 → data/uploads/
+GET /portal/files/raw?name=...
+  └─ 漏洞模式：不校验归属，按扩展名推断 MIME 以 inline 返回
+  └─ 安全模式：校验归属，强制 attachment
+
+GET/POST /portal/admin/system|member|settings|maintenance|export
+  └─ role=admin 才可访问，所有写操作写入 audit_logs
+```
+
+模块扫描发生在服务启动和点击「重新扫描模块」时。模块开关状态保存在 `data/modules.json`，鉴权模式保存在 `data/auth.json`，门户功能开关保存在 `data/portal.json`。
 
 ---
 
@@ -352,6 +427,7 @@ hongyuan-site/
 │  ├─ admin_login.html          # 登录页
 │  ├─ guide.html                # 题解与配置页
 │  └─ portal_login.html / portal_dashboard.html / portal_admin.html
+│     portal_files.html / portal_ticket.html / portal_system.html
 ├─ static/
 │  ├─ site.css / site.js        # 官网与门户样式与交互
 │  ├─ admin.css                 # 控制台/登录/题解样式
@@ -367,7 +443,11 @@ hongyuan-site/
 │  ├─ site.db
 │  ├─ modules.json
 │  ├─ auth.json
-│  └─ jwt_secret.key
+│  ├─ portal.json               # 门户功能漏洞开关
+│  ├─ jwt_secret.key
+│  ├─ uploads/                  # 附件落盘目录
+│  ├─ runtime/                  # 运维任务产物（缓存、索引）
+│  └─ backups/                  # 数据库备份
 ├─ start.bat / 一键启动靶场.bat
 └─ README.md
 ```
@@ -714,11 +794,11 @@ else:
 
 数据库初始化在 `sitecore.py`：
 
-- `SCHEMA`：`news`、`users`（旧 OA 演示数据，供 SQL 注入泄露）、`members`（门户账号）、`tickets`、`assets` 表
+- `SCHEMA`：`news`、`users`（旧 OA 演示数据，供 SQL 注入泄露）、`members`（门户账号）、`tickets`、`assets`、`uploads`（附件）、`settings`（站点公告等）、`audit_logs`（操作审计）
 - `NEWS_DATA`：种子新闻
 - `USERS_DATA`：SQL 注入演示用的旧用户数据
 - `MEMBERS_DATA` / `TICKETS_DATA` / `ASSETS_DATA`：门户账号、工单与设备
-- `init_db()`：首次启动时建库并插入种子数据（表为空时才写入）
+- `init_db()`：首次启动时建库并插入种子数据（表为空时才写入），并给旧库补 `members.status` 列
 
 重置全部运行时数据：
 
@@ -727,10 +807,12 @@ else:
 删除 data/site.db
 删除 data/modules.json
 删除 data/auth.json
+删除 data/portal.json
+删除 data/uploads、data/runtime、data/backups
 重新启动
 ```
 
-这会恢复初始新闻、成员、工单、设备、模块默认开关与默认的弱密钥模式。`config/admin.json`、`config/jwt.json` 不受影响。
+这会恢复初始新闻、成员、工单、设备、模块默认开关、门户功能默认漏洞模式与默认的弱密钥模式。`config/admin.json`、`config/jwt.json` 不受影响。
 
 只恢复鉴权模式（不动其他数据）：
 
@@ -770,6 +852,24 @@ python app.py --open
 5. 同一 token 放入 `hy_admin_token`：`/admin` 变 200（弱密钥模式不校验 scope）
 6. 控制台切到安全模式：上述伪造 token 全部失效，普通用户仍可正常登录 `/portal`
 7. 用 `python tools/reset_auth_mode.py` 恢复默认模式
+
+### 门户功能检查
+
+1. 登录普通用户，访问 `/portal/files`：上传 `.html` 成功，`/portal/files/raw?name=...` 返回 `text/html` 与 `inline`
+2. 用另一个账号上传文件，再换回原账号访问同名 raw 链接：应能读到（漏洞模式）
+3. `/portal/ticket?id=5`（非本人工单）：漏洞模式下返回 200，能看到其他客户信息
+4. 控制台「门户功能（需登录）」关闭两个漏洞开关：`.html` 上传被拒、他人工单与附件返回 404、附件改为 `attachment`
+5. 恢复两个开关
+
+### 管理员系统功能检查
+
+1. 普通用户访问 `/portal/admin/system`：403
+2. 越权为 admin 后访问：200，能看到成员、公告、运维、审计四个区块
+3. 修改他人角色 / 禁用账号 / 重置密码：均成功，且出现在审计日志中
+4. 修改自己的角色、禁用自己：应被拒绝
+5. 发布公告后打开 `/`：顶部出现公告条；取消后消失
+6. 执行「重建检索索引」「生成数据库备份」：`data/runtime`、`data/backups` 出现对应文件
+7. 导出 CSV：响应为 `text/csv` + `attachment`
 
 ### 模块检查
 
@@ -832,6 +932,12 @@ CSS/JS 由服务返回，默认 `Cache-Control: public, max-age=3600`。修改�
 | 伪造 token 提示签名错误 | 检查 `config/jwt.json` 的 `weak_secret`，并确认 payload 段与签名段是同一份 JSON |
 | 关闭漏洞后命令注入仍执行 | 安全实现必须用参数数组并 `shell=False`，不能只做字符替换 |
 | 读取资料时 404 | 确认 `downloads/` 目录存在且文件名正确；页面只列出三份内置资料 |
+| 上传后打不开附件 | 检查 `data/uploads/` 是否被删除；漏洞模式保留原文件名，安全模式是随机名，以列表中的存储名为准 |
+| 上传大文件失败 | 单文件上限 2 MB，且服务端请求体上限 8 MB |
+| 公告保存后不显示 | 需同时勾选「在官网顶部展示」；公告写入 `settings` 表，刷新首页即可看到 |
+| 禁用账号后无法登录 | 属于预期行为；用管理员在「系统管理」里重新启用，或重置 `data/site.db` |
+| 系统管理页 403 | 该页只对 `role=admin` 开放；先用 JWT 越权或管理员账号登录 |
+| 备份文件在哪 | `data/backups/site-<时间戳>.db`，检索索引在 `data/runtime/search-index.json` |
 | 第二次启动失败 | 已有实例在运行；再次双击启动脚本会打开官网而不是重复启动 |
 | 页面中文乱码 | 所有文件保持 UTF-8；Windows 批处理已设置 UTF-8 |
 
@@ -896,9 +1002,10 @@ git push
 
 ## 安全声明
 
-- 本项目故意包含 SQL 注入、XSS、OS 命令注入、任意文件读取与 JWT 弱密钥越权，仅用于本地教学和授权测试。
+- 本项目故意包含 SQL 注入、XSS、OS 命令注入、任意文件读取、JWT 弱密钥越权、不受限文件上传、工单 IDOR 与后台越权操作，仅用于本地教学和授权测试。
 - JWT 的弱密钥、无 scope 校验、角色直接采信 token 声明都是**故意**留下的漏洞，不要照搬到真实系统。
-- 服务默认绑定 `127.0.0.1`；管理后台还有登录和回环地址限制，但客户门户按公网业务系统的方式设计，JWT 漏洞在本地即可复现。
+- 上传目录 `data/uploads/` 只用于演示，未做任何解析隔离；真实系统必须把上传文件放在独立域名或对象存储，并强制下载。
+- 服务默认绑定 `127.0.0.1`；管理后台还有登录和回环地址限制，但客户门户按公网业务系统的方式设计，JWT 与上传漏洞在本地即可复现。
 - 不要把本项目部署到公网，不要用于真实业务系统。
 - 页面中的企业、人物、客户、备案号和数据均为虚构。
 - 仓库中的管理员配置只保存密码哈希；门户演示账号口令仅用于本地演练，请勿复用。

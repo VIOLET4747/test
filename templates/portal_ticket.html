@@ -1,0 +1,76 @@
+<section class="page-hero page-hero-paper page-hero-narrow portal-hero">
+  <div class="container">
+    <nav class="breadcrumb" aria-label="面包屑">
+      <a href="/">首页</a><span>/</span><a href="/portal">客户服务中心</a><span>/</span><span>工单详情</span>
+    </nav>
+    <div class="portal-hero-line">
+      <div>
+        <p class="section-kicker">SERVICE TICKET</p>
+        <h1>{{ticket_title}}</h1>
+        <p class="legal-meta"><code>{{ticket_code}}</code> · 更新于 {{ticket_updated}}</p>
+      </div>
+      <div class="portal-hero-actions">
+        <a class="btn btn-outline btn-sm" href="/portal">返回我的看板</a>
+        <form method="post" action="/portal/logout">
+          <button class="btn btn-outline btn-sm" type="submit">退出登录</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section portal-section">
+  <div class="container">
+    <div class="portal-layout">
+      <div class="portal-main">
+        <section class="portal-card">
+          <div class="portal-card-head">
+            <h2>问题描述</h2>
+            <span>{{ticket_category}}</span>
+          </div>
+          <p class="ticket-summary">{{ticket_summary}}</p>
+          <div class="ticket-badges">{{ticket_status}}{{ticket_priority}}</div>
+        </section>
+
+        <section class="portal-card">
+          <div class="portal-card-head">
+            <h2>处理记录</h2>
+            <span>服务团队</span>
+          </div>
+          <ol class="ticket-timeline">
+            <li>
+              <strong>工单已创建</strong>
+              <span>系统按优先级分派给客户成功团队。</span>
+            </li>
+            <li>
+              <strong>远程排查</strong>
+              <span>已获取网关日志与现场网络拓扑，正在与研发确认。</span>
+            </li>
+            <li class="is-current">
+              <strong>当前状态：{{ticket_status}}</strong>
+              <span>如有补充信息，可在工单附件中上传日志与照片。</span>
+            </li>
+          </ol>
+        </section>
+      </div>
+
+      <aside class="portal-side">
+        <div class="aside-card">
+          <h2>客户信息</h2>
+          <dl class="portal-meta-list">
+            <div><dt>联系人</dt><dd>{{customer_name}}</dd></div>
+            <div><dt>账号</dt><dd>{{customer_username}}</dd></div>
+            <div><dt>单位</dt><dd>{{customer_department}}</dd></div>
+            <div><dt>邮箱</dt><dd>{{customer_email}}</dd></div>
+          </dl>
+        </div>
+        <div class="aside-card">
+          <h2>服务经理</h2>
+          <p class="portal-manager">周航<span>客户成功 · 华东区</span></p>
+          <a class="aside-link" href="mailto:support@horizon-iiot.com">support@horizon-iiot.com <span>→</span></a>
+          <a class="aside-link" href="/portal/files">上传附件 <span>→</span></a>
+        </div>
+      </aside>
+    </div>
+  </div>
+</section>

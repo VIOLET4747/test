@@ -305,7 +305,8 @@ CREATE TABLE IF NOT EXISTS members (
     salt TEXT NOT NULL,
     password_hash TEXT NOT NULL,
     iterations INTEGER NOT NULL,
-    created_at TEXT NOT NULL
+    created_at TEXT NOT NULL,
+    status TEXT NOT NULL DEFAULT 'active'
 );
 
 CREATE TABLE IF NOT EXISTS tickets (
@@ -328,6 +329,30 @@ CREATE TABLE IF NOT EXISTS assets (
     site TEXT NOT NULL,
     status TEXT NOT NULL,
     online_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS uploads (
+    id INTEGER PRIMARY KEY,
+    member_id INTEGER NOT NULL,
+    filename TEXT NOT NULL,
+    stored_name TEXT NOT NULL,
+    content_type TEXT NOT NULL,
+    size INTEGER NOT NULL,
+    created_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS settings (
+    key TEXT PRIMARY KEY,
+    value TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS audit_logs (
+    id INTEGER PRIMARY KEY,
+    actor TEXT NOT NULL,
+    action TEXT NOT NULL,
+    detail TEXT NOT NULL,
+    created_at TEXT NOT NULL
 );
 """
 
@@ -386,9 +411,26 @@ def init_db():
                 "VALUES (?, ?, ?, ?, ?, ?, ?)",
                 ASSETS_DATA,
             )
+        # 旧库补列：members.status（active / disabled）
+        member_columns = {row[1] for row in conn.execute("PRAGMA table_info(members)")}
+        if "status" not in member_columns:
+            conn.execute("ALTER TABLE members ADD COLUMN status TEXT NOT NULL DEFAULT 'active'")
         conn.commit()
     finally:
         conn.close()
+
+
+def site_announcement():
+    """全站公告：由运营后台写入 settings 表，展示在官网顶部。"""
+    try:
+        conn = get_db()
+        try:
+            row = conn.execute("SELECT value FROM settings WHERE key = 'announcement'").fetchone()
+        finally:
+            conn.close()
+    except sqlite3.Error:
+        return ""
+    return str(row["value"]) if row and row["value"] else ""
 
 
 def render_page(template, *, title, description=SITE_DESC, active="", body_class="", **context):
@@ -399,12 +441,16 @@ def render_page(template, *, title, description=SITE_DESC, active="", body_class
     nav_classes = {}
     for key, _label, _href in NAV_ITEMS:
         nav_classes["nav_" + key] = " is-active" if key == active else ""
+    notice = site_announcement()
     return render_base(
         content=text,
         title=html.escape(title),
         description=html.escape(description),
         body_class=body_class,
         year=datetime.now().year,
+        announcement=('<div class="site-notice"><span>公告</span>%s</div>' % html.escape(notice))
+        if notice
+        else "",
         **nav_classes,
     )
 

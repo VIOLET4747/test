@@ -3,7 +3,11 @@ __pycache__/
 data/site.db
 data/modules.json
 data/auth.json
+data/portal.json
 data/jwt_secret.key
+data/uploads/
+data/runtime/
+data/backups/
 .playwright-cli/
 .preview/
 *.log

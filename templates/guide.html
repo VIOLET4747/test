@@ -30,9 +30,9 @@
     <div class="guide-head">
       <p class="admin-kicker">PLAYBOOK</p>
       <h1>题解与漏洞页面配置</h1>
-      <p>这里包含页面开关说明、SQL 注入、XSS、JWT 越权、命令注入与任意文件读取的完整解题步骤，以及新增漏洞页面的方法。本页仅在 127.0.0.1 可访问。</p>
+      <p>这里包含页面开关说明、SQL 注入、XSS、JWT 越权、命令注入、任意文件读取、登录后的文件上传与工单越权、管理员系统功能的完整解题步骤，以及新增漏洞页面的方法。本页仅在 127.0.0.1 可访问。</p>
       <div class="guide-head-meta">
-        <span>SQLi</span><span>XSS</span><span>JWT</span><span>RCE</span><span>LFI</span>
+        <span>SQLi</span><span>XSS</span><span>JWT</span><span>RCE</span><span>LFI</span><span>UPLOAD</span><span>IDOR</span>
       </div>
     </div>
 
@@ -43,8 +43,11 @@
       <a href="#jwt">04 JWT 越权题解</a>
       <a href="#rce">05 命令注入题解</a>
       <a href="#lfi">06 任意文件读取题解</a>
-      <a href="#extend">07 新建漏洞页面</a>
-      <a href="#faq">08 常见问题</a>
+      <a href="#upload">07 文件上传题解</a>
+      <a href="#idor">08 工单越权题解</a>
+      <a href="#system">09 管理员系统功能</a>
+      <a href="#extend">10 新建漏洞页面</a>
+      <a href="#faq">11 常见问题</a>
     </nav>
 
     <section class="admin-panel guide-section" id="switches">
@@ -67,7 +70,7 @@
       </div>
       <div class="guide-callout">
         <strong>当前默认状态</strong>
-        <span>新闻详情（SQLi）、站内搜索（XSS）、设备连通性诊断（命令注入）、产品资料查阅（任意文件读取）均为页面在线、漏洞开启；平台鉴权默认为弱密钥模式。</span>
+        <span>新闻详情（SQLi）、站内搜索（XSS）、设备连通性诊断（命令注入）、产品资料查阅（任意文件读取）均为页面在线、漏洞开启；登录后的「工单附件上传」与「工单详情」默认开启漏洞模式；平台鉴权默认为弱密钥模式。</span>
       </div>
     </section>
 
@@ -344,9 +347,147 @@ print(head + "." + new_body + "." + encode(mac))</code></pre>
       <p>对应代码：<code>modules/resource_view/handler.py</code>。</p>
     </section>
 
-    <section class="admin-panel guide-section" id="extend">
+    <section class="admin-panel guide-section" id="upload">
       <div class="guide-section-head">
         <span>07</span>
+        <div>
+          <h2>文件上传（登录后）</h2>
+          <p>入口：客户服务中心 → 工单附件，路由 <code>/portal/files</code></p>
+        </div>
+      </div>
+
+      <h3>前置条件</h3>
+      <p>这一题需要先登录普通用户账号（例如 <code>zhangwei / Horizon@2026</code>）。未登录访问 <code>/portal/files</code> 会跳转到登录页，所以它属于“拿到普通用户权限之后才能发现”的漏洞。</p>
+
+      <h3>第 1 步：确认上传入口</h3>
+      <p>登录后打开 <code>/portal/files</code>，上传一张现场照片。页面会列出文件名、类型、大小与上传时间，并给出 <code>/portal/files/raw?name=...</code> 的查看链接。</p>
+
+      <h3>第 2 步：上传一个 HTML 文件</h3>
+      <p>漏洞模式只限制大小（2 MB），不校验扩展名与内容，并且保留原始文件名。先构造一个 HTML 文件：</p>
+      <div class="guide-code">
+        <div class="guide-code-head"><span>poc.html</span><button class="guide-copy" type="button">复制</button></div>
+        <pre><code>&lt;script&gt;alert(document.domain)&lt;/script&gt;</code></pre>
+      </div>
+      <p>用 curl 上传（浏览器表单同样可以，注意 <code>enctype</code> 必须是 <code>multipart/form-data</code>）：</p>
+      <div class="guide-code">
+        <div class="guide-code-head"><span>Shell</span><button class="guide-copy" type="button">复制</button></div>
+        <pre><code>curl -b cookie.txt -F "attachment=@poc.html;type=text/html" \
+  http://127.0.0.1:8080/portal/files</code></pre>
+      </div>
+      <p>响应 303 到 <code>/portal/files?uploaded=1</code>，列表中出现 <code>poc.html</code>。</p>
+
+      <h3>第 3 步：访问上传的文件</h3>
+      <div class="guide-code">
+        <div class="guide-code-head"><span>请求</span><button class="guide-copy" type="button">复制</button></div>
+        <pre><code>/portal/files/raw?name=poc.html</code></pre>
+      </div>
+      <p>服务端按扩展名推断 MIME 为 <code>text/html</code>，并以 <code>inline</code> 返回，脚本在站点源下执行。上传 <code>.svg</code> 同样可以触发。</p>
+      <div class="guide-callout is-warn">
+        <strong>影响</strong>
+        <span>上传 <code>.html</code> / <code>.svg</code> 形成存储型 XSS，可配合管理员后台进一步窃取凭证；如果服务器把上传目录当作可执行目录，还可能升级为 RCE。</span>
+      </div>
+
+      <h3>第 4 步：读取他人附件</h3>
+      <p>raw 接口只按文件名查询，不校验归属。用另一个账号上传文件后，换回普通账号访问同名链接即可读取：</p>
+      <div class="guide-code">
+        <div class="guide-code-head"><span>请求</span><button class="guide-copy" type="button">复制</button></div>
+        <pre><code>/portal/files/raw?name=sunlei-log.txt</code></pre>
+      </div>
+      <p>“我的附件”列表里的存储名可以直接看到，也可以按常见命名尝试。</p>
+
+      <h3>第 5 步：验证修复</h3>
+      <p>控制台 →「门户功能（需登录）」→ 关闭「工单附件」的漏洞模式，然后重复上面的步骤：</p>
+      <ul class="guide-list">
+        <li>上传 <code>.html</code> 被拒绝，只允许 PNG / JPG / GIF / PDF；</li>
+        <li>文件被随机重命名，不再保留原始扩展名；</li>
+        <li>raw 接口强制 <code>Content-Disposition: attachment</code>，并按白名单 MIME 返回；</li>
+        <li>访问他人附件返回 404。</li>
+      </ul>
+      <p>对应代码：<code>portal.py</code> 的 <code>save_upload()</code> 与 <code>get_upload_record()</code>。</p>
+    </section>
+
+    <section class="admin-panel guide-section" id="idor">
+      <div class="guide-section-head">
+        <span>08</span>
+        <div>
+          <h2>工单详情越权（IDOR）</h2>
+          <p>入口：看板中的工单号，或直接访问 <code>/portal/ticket?id=1</code></p>
+        </div>
+      </div>
+
+      <h3>第 1 步：打开自己的工单</h3>
+      <p>用 <code>zhangwei</code> 登录后，在看板里点开工单号，地址栏是 <code>/portal/ticket?id=1</code>，页面显示自己的单位、邮箱与问题描述。</p>
+
+      <h3>第 2 步：修改 id</h3>
+      <p>把 <code>id</code> 改成别人的工单编号：</p>
+      <div class="guide-code">
+        <div class="guide-code-head"><span>请求</span><button class="guide-copy" type="button">复制</button></div>
+        <pre><code>/portal/ticket?id=5</code></pre>
+      </div>
+      <p>漏洞模式只按 id 查询，不校验归属，页面会显示陈静的单位、邮箱与完整问题描述。</p>
+
+      <h3>第 3 步：批量遍历</h3>
+      <p>依次访问 <code>id=1</code> 到 <code>id=9</code>，可以拿到全部客户的工单与联系方式。这类漏洞不需要任何特殊 payload，改一个数字即可。</p>
+
+      <h3>第 4 步：验证修复</h3>
+      <p>关闭「门户功能 → 工单详情」的漏洞模式后，再访问他人的工单返回 404，自己的工单仍然正常。</p>
+      <p>对应代码：<code>portal.py</code> 的 <code>get_ticket()</code>，安全实现会附加 <code>AND t.member_id = ?</code>。</p>
+    </section>
+
+    <section class="admin-panel guide-section" id="system">
+      <div class="guide-section-head">
+        <span>09</span>
+        <div>
+          <h2>管理员系统功能</h2>
+          <p>入口：<code>/portal/admin/system</code>，仅 <code>role=admin</code> 可访问</p>
+        </div>
+      </div>
+
+      <p>这些是真正的系统级操作，普通用户访问一律返回 403。先用第 04 题的 JWT 越权拿到 admin 身份，再回来操作。</p>
+
+      <div class="guide-table-wrap">
+        <table class="guide-table">
+          <thead><tr><th>功能</th><th>路由</th><th>作用</th></tr></thead>
+          <tbody>
+            <tr><td>成员管理</td><td><code>POST /portal/admin/member</code></td><td>修改角色、禁用/启用账号、重置密码</td></tr>
+            <tr><td>站点公告</td><td><code>POST /portal/admin/settings</code></td><td>写入 <code>settings</code> 表，官网顶部展示</td></tr>
+            <tr><td>运维任务</td><td><code>POST /portal/admin/maintenance</code></td><td>清理缓存、重建索引、生成数据库备份</td></tr>
+            <tr><td>导出成员</td><td><code>GET /portal/admin/export</code></td><td>下载全部成员 CSV</td></tr>
+            <tr><td>操作审计</td><td><code>GET /portal/admin/system</code></td><td>按时间倒序查看所有管理操作</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>第 1 步：修改角色</h3>
+      <p>在成员表里把 <code>sunlei</code> 的角色改为「管理员」并保存，页面立即生效；再用 sunlei 登录，就能进入运营后台。系统会阻止修改自己的角色，也会阻止把最后一个管理员降级。</p>
+
+      <h3>第 2 步：禁用账号与重置密码</h3>
+      <p>禁用 <code>wangfang</code> 后，该账号登录会提示「账号已被禁用」；重置密码会在页面顶部返回一次性临时密码，并记入审计。</p>
+
+      <h3>第 3 步：发布站点公告</h3>
+      <p>填写公告并勾选「在官网顶部展示」，保存后打开首页 <code>/</code>，顶部会出现公告条；取消勾选保存后消失。</p>
+
+      <h3>第 4 步：执行运维任务</h3>
+      <p>点击「重建检索索引」「生成数据库备份」，会真实写入 <code>data/runtime/search-index.json</code> 与 <code>data/backups/site-*.db</code>，页面顶部返回执行结果。</p>
+
+      <h3>第 5 步：导出成员数据</h3>
+      <p>点击「导出成员 CSV」，直接下载包含账号、姓名、单位、邮箱、角色的表格。这条操作同样会记入审计。</p>
+
+      <h3>第 6 步：验证权限边界</h3>
+      <ul class="guide-list">
+        <li>退出后用普通用户访问 <code>/portal/admin/system</code>：返回 403；</li>
+        <li>用普通用户的 token 直接 POST 管理接口：同样 403；</li>
+        <li>把平台鉴权切到安全模式后，伪造的 admin token 失效，这些功能全部不可达。</li>
+      </ul>
+      <div class="guide-callout is-warn">
+        <strong>注意</strong>
+        <span>成员管理会真实修改数据库。演练完成后建议把角色、状态改回原样，或删除 <code>data/site.db</code> 重新生成。</span>
+      </div>
+    </section>
+
+    <section class="admin-panel guide-section" id="extend">
+      <div class="guide-section-head">
+        <span>10</span>
         <div>
           <h2>新建一个漏洞页面</h2>
           <p>复制模板即可，不需要修改主路由。</p>
@@ -394,7 +535,7 @@ print(head + "." + new_body + "." + encode(mac))</code></pre>
 
     <section class="admin-panel guide-section" id="faq">
       <div class="guide-section-head">
-        <span>08</span>
+        <span>11</span>
         <div>
           <h2>常见问题</h2>
           <p>启动、端口、鉴权模式与状态重置。</p>

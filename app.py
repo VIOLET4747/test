@@ -546,6 +546,59 @@ def admin_auth_panel():
 </section>"""
 
 
+def admin_portal_panel():
+    """控制台中的「门户功能」卡片：登录后才能访问的页面功能。"""
+    cards = []
+    for feature in portal.FEATURES:
+        vuln = portal.feature_vuln(feature["id"])
+        state_class = "is-on" if vuln else "is-off"
+        state_text = "漏洞已开启" if vuln else "安全实现"
+        next_value = "0" if vuln else "1"
+        action = (
+            "关闭 %s 的漏洞模式" % feature["name"]
+            if vuln
+            else "开启 %s 的漏洞模式" % feature["name"]
+        )
+        cards.append(
+            f"""
+<article class="module-card">
+  <div class="module-main">
+    <div class="module-title-line">
+      <span class="vuln-badge">{html.escape(feature["vuln_short"])}</span>
+      <h2>{html.escape(feature["name"])}</h2>
+      <span class="module-state {state_class}"><i></i>{state_text}</span>
+    </div>
+    <p class="module-route"><code>{html.escape(feature["route"])}</code><span>{html.escape(feature["vuln_type"])}</span></p>
+    <p class="module-desc">{html.escape(feature["description"])}</p>
+  </div>
+  <div class="module-side">
+    <div class="module-switch-group">
+      <span class="switch-caption">漏洞<small>{state_text}</small></span>
+      <form method="post" action="/admin/portal-feature">
+        <input type="hidden" name="id" value="{html.escape(feature["id"])}">
+        <input type="hidden" name="enabled" value="{next_value}">
+        <button class="switch {state_class}" type="submit" aria-label="{html.escape(action)}" title="{html.escape(action)}"><span></span></button>
+      </form>
+    </div>
+    <a class="module-link" href="{html.escape(feature["route"])}" target="_blank" rel="noopener">打开页面 ↗</a>
+  </div>
+</article>"""
+        )
+    return """
+<section class="admin-panel">
+  <div class="admin-panel-head">
+    <div>
+      <h2>门户功能（需登录）</h2>
+      <p>客户服务中心中登录后才能访问的功能，同样提供漏洞/安全两套实现。</p>
+    </div>
+    <span class="admin-legend"><i class="is-on"></i>开启 <i class="is-off"></i>关闭</span>
+  </div>
+  <div class="module-list">
+    %s
+  </div>
+</section>""" % "".join(cards)
+
+
 def admin_module_rows(manager):
     rows = []
     for module in manager.modules:
@@ -647,6 +700,7 @@ def page_admin(query, manager):
         page_count=manager.page_count,
         vuln_count=manager.vuln_count,
         auth_panel=admin_auth_panel(),
+        portal_panel=admin_portal_panel(),
         admin_banner=admin_banner(query),
         load_errors=errors,
     )
@@ -790,6 +844,16 @@ class SiteHandler(BaseHTTPRequestHandler):
                     cookies.append(self._cookie(ADMIN_COOKIE_NAME, token, "/admin", ADMIN_SESSION_TTL, "Strict"))
             self._redirect("/admin?auth=1", cookies=cookies)
             return
+        if method == "POST" and path == "/admin/portal-feature":
+            form = self._read_form()
+            feature_id = form.get("id", [""])[0]
+            enabled = form.get("enabled", ["0"])[0] == "1"
+            if feature_id in {item["id"] for item in portal.FEATURES}:
+                portal.set_feature_vuln(feature_id, enabled)
+                self._redirect("/admin?saved=1")
+            else:
+                self._redirect("/admin?error=1")
+            return
         if method == "POST" and path == "/admin/toggle":
             form = self._read_form()
             module_id = form.get("id", [""])[0]
@@ -874,6 +938,10 @@ class SiteHandler(BaseHTTPRequestHandler):
         form = self._read_form()
         username = form.get("username", [""])[0].strip()[:128]
         password = form.get("password", [""])[0][:512]
+        existing = portal.get_member(username)
+        if existing and (existing.get("status") or "active") == "disabled":
+            self._redirect("/portal/login?disabled=1")
+            return
         member = portal.authenticate(username, password)
         if member:
             clear_login_failures(PORTAL_LOGIN_FAILURES, client_ip)
@@ -917,6 +985,54 @@ class SiteHandler(BaseHTTPRequestHandler):
             self._send_html(200, portal.page_dashboard(user, query))
             return
 
+        if path in ("/portal/files", "/portal/files/"):
+            if method == "GET":
+                self._send_html(200, portal.page_files(user, query))
+                return
+            if method == "POST":
+                body, content_type = self._read_body()
+                _fields, files = portal.parse_multipart(body, content_type)
+                upload = files.get("attachment") or {}
+                _record, error = portal.save_upload(
+                    user, upload.get("filename", ""), upload.get("content", b"")
+                )
+                self._redirect("/portal/files?error=1" if error else "/portal/files?uploaded=1")
+                return
+            self._send_html(405, page_error(404))
+            return
+
+        if path == "/portal/files/raw":
+            if method != "GET":
+                self._send_html(405, page_error(404))
+                return
+            record = portal.get_upload_record(query.get("name", [""])[0], user)
+            data = portal.read_upload_bytes(record) if record else None
+            if data is None:
+                self._send_html(404, page_error(404))
+                return
+            disposition = "inline" if portal.feature_vuln("file_upload") else "attachment"
+            self._send_bytes(
+                200,
+                data,
+                portal.upload_content_type(record),
+                {
+                    "Content-Disposition": '%s; filename="%s"'
+                    % (disposition, self._ascii_filename(record["stored_name"]))
+                },
+            )
+            return
+
+        if path in ("/portal/ticket", "/portal/ticket/"):
+            if method != "GET":
+                self._send_html(405, page_error(404))
+                return
+            page = portal.page_ticket(user, query)
+            if page is None:
+                self._send_html(404, page_error(404))
+            else:
+                self._send_html(200, page)
+            return
+
         if path in ("/portal/admin", "/portal/admin/"):
             if user.get("role") != "admin":
                 self._send_html(403, page_error(403))
@@ -925,6 +1041,16 @@ class SiteHandler(BaseHTTPRequestHandler):
                 self._send_html(405, page_error(404))
                 return
             self._send_html(200, portal.page_admin(user, query))
+            return
+
+        if path in ("/portal/admin/system", "/portal/admin/system/"):
+            if user.get("role") != "admin":
+                self._send_html(403, page_error(403))
+                return
+            if method != "GET":
+                self._send_html(405, page_error(404))
+                return
+            self._send_html(200, portal.page_system(user, query))
             return
 
         if path == "/portal/admin/ticket":
@@ -939,17 +1065,99 @@ class SiteHandler(BaseHTTPRequestHandler):
             self._redirect("/portal/admin?saved=1" if ok else "/portal/admin?error=1")
             return
 
+        if path == "/portal/admin/member":
+            if user.get("role") != "admin":
+                self._send_html(403, page_error(403))
+                return
+            if method != "POST":
+                self._send_html(405, page_error(404))
+                return
+            form = self._read_form()
+            action = form.get("action", [""])[0]
+            username = form.get("username", [""])[0]
+            if action == "role":
+                ok, _message = portal.admin_set_role(user["username"], username, form.get("role", [""])[0])
+            elif action == "status":
+                ok, _message = portal.admin_set_status(user["username"], username, form.get("status", [""])[0])
+            elif action == "reset":
+                temp_password, _message = portal.admin_reset_password(user["username"], username)
+                ok = bool(temp_password)
+                if ok:
+                    portal.set_flash(
+                        user["username"], "临时密码：%s（请通过安全渠道转交）" % temp_password
+                    )
+            else:
+                ok = False
+            self._redirect("/portal/admin/system?saved=1" if ok else "/portal/admin/system?error=1")
+            return
+
+        if path == "/portal/admin/settings":
+            if user.get("role") != "admin":
+                self._send_html(403, page_error(403))
+                return
+            if method != "POST":
+                self._send_html(405, page_error(404))
+                return
+            form = self._read_form()
+            portal.admin_save_settings(
+                user["username"],
+                form.get("announcement", [""])[0],
+                form.get("enabled", ["0"])[0] == "1",
+            )
+            self._redirect("/portal/admin/system?saved=1")
+            return
+
+        if path == "/portal/admin/maintenance":
+            if user.get("role") != "admin":
+                self._send_html(403, page_error(403))
+                return
+            if method != "POST":
+                self._send_html(405, page_error(404))
+                return
+            form = self._read_form()
+            ok, message = portal.run_maintenance(user["username"], form.get("task", [""])[0])
+            if ok:
+                portal.set_flash(user["username"], message)
+            self._redirect("/portal/admin/system?saved=1" if ok else "/portal/admin/system?error=1")
+            return
+
+        if path == "/portal/admin/export":
+            if user.get("role") != "admin":
+                self._send_html(403, page_error(403))
+                return
+            if method != "GET":
+                self._send_html(405, page_error(404))
+                return
+            csv_text = portal.export_members_csv(user["username"])
+            filename = "members-%s.csv" % time.strftime("%Y%m%d")
+            self._send_bytes(
+                200,
+                csv_text.encode("utf-8"),
+                "text/csv; charset=utf-8",
+                {"Content-Disposition": 'attachment; filename="%s"' % filename},
+            )
+            return
+
         self._send_html(404, page_error(404))
 
-    def _read_form(self):
+    def _ascii_filename(self, name):
+        return str(name).encode("ascii", "replace").decode("ascii").replace('"', "")
+
+    def _read_body(self):
+        """返回 (原始字节, Content-Type)。附件上传需要原始字节。"""
         try:
             length = int(self.headers.get("Content-Length", "0") or "0")
         except ValueError:
             length = 0
-        if length <= 0 or length > 1_000_000:
+        if length <= 0 or length > 8_000_000:
+            return b"", self.headers.get("Content-Type", "")
+        return self.rfile.read(length), self.headers.get("Content-Type", "")
+
+    def _read_form(self):
+        body, _content_type = self._read_body()
+        if not body:
             return {}
-        body = self.rfile.read(length).decode("utf-8", "replace")
-        return parse_qs(body, keep_blank_values=True)
+        return parse_qs(body.decode("utf-8", "replace"), keep_blank_values=True)
 
     def _handle_contact(self):
         form = self._read_form()
@@ -1003,6 +1211,17 @@ class SiteHandler(BaseHTTPRequestHandler):
         self.send_header("Cache-Control", "no-store")
         self.send_header("X-Content-Type-Options", "nosniff")
         self.send_header("Referrer-Policy", "strict-origin-when-cross-origin")
+        self.end_headers()
+        self.wfile.write(data)
+
+    def _send_bytes(self, status, data, content_type, extra_headers=None):
+        self.send_response(status)
+        self.send_header("Content-Type", content_type)
+        self.send_header("Content-Length", str(len(data)))
+        self.send_header("Cache-Control", "no-store")
+        self.send_header("X-Content-Type-Options", "nosniff")
+        for key, value in (extra_headers or {}).items():
+            self.send_header(key, value)
         self.end_headers()
         self.wfile.write(data)
 

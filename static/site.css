@@ -5265,3 +5265,143 @@ button {
 .doc-empty p {
   color: var(--muted);
 }
+
+/* 全站公告 */
+.site-notice {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 10px 32px;
+  background: #fff8ea;
+  border-bottom: 1px solid #f0dcb4;
+  color: #8a5a10;
+  font-size: 13.5px;
+  text-align: center;
+}
+
+.site-notice > span {
+  flex: none;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: rgba(201, 139, 61, 0.16);
+  font-size: 11px;
+  letter-spacing: 0.12em;
+}
+
+/* 门户：附件、工单详情与系统管理 */
+.file-link {
+  color: var(--ink);
+  border-bottom: 1px solid transparent;
+  transition: border-color 0.2s ease;
+}
+
+.file-link:hover {
+  border-bottom-color: var(--teal);
+}
+
+.portal-form input[type="file"] {
+  width: 100%;
+  padding: 12px 14px;
+  border: 1px dashed var(--line);
+  border-radius: 12px;
+  background: var(--bg);
+  font-size: 13.5px;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.portal-form input[type="file"]::file-selector-button {
+  margin-right: 12px;
+  padding: 6px 14px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--white);
+  color: var(--ink);
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.ticket-summary {
+  font-size: 15px;
+  line-height: 1.9;
+  color: var(--text);
+  white-space: pre-wrap;
+}
+
+.ticket-badges {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 20px;
+}
+
+.ticket-timeline {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding-left: 18px;
+  border-left: 1px solid var(--line);
+}
+
+.ticket-timeline li {
+  position: relative;
+  padding-left: 4px;
+}
+
+.ticket-timeline li::before {
+  content: "";
+  position: absolute;
+  left: -24px;
+  top: 6px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--white);
+  border: 2px solid var(--line);
+}
+
+.ticket-timeline li.is-current::before {
+  border-color: var(--teal);
+  background: var(--teal);
+}
+
+.ticket-timeline strong {
+  display: block;
+  font-size: 14px;
+  color: var(--ink);
+}
+
+.ticket-timeline span {
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.system-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-top: 18px;
+}
+
+.system-actions form {
+  margin: 0;
+}
+
+.portal-action-stack {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+}
+
+.portal-card .form-consent {
+  margin: 0;
+}
+
+.portal-card code {
+  font-family: "SFMono-Regular", "Cascadia Mono", Consolas, monospace;
+  font-size: 12.5px;
+  color: var(--muted);
+}

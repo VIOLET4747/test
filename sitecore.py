@@ -154,6 +154,63 @@ USERS_DATA = [
     (3, "demo", "$2b$12$D1s4Fg7hJ0kL3mN6pQ9rS2tV5wX8yZ1aB4cE7fH0jK3lM6nP9q", "demo@horizon-iiot.com", "演示账号"),
 ]
 
+# 客户服务中心（门户）成员。密码只保存 PBKDF2-SHA256 哈希，
+# 演示账号的初始密码见控制台「题解与配置」页，不在代码与 README 中明文出现。
+# 字段：id, username, display_name, email, department, role, salt, password_hash,
+#       iterations, created_at
+MEMBERS_DATA = [
+    (1, "admin", "系统管理员", "admin@horizon-iiot.com", "平台运营部", "admin",
+     "a1b2c3d4e5f60718293a4b5c6d7e8f90",
+     "fc5fbc7ff2c526c1ff7c078d8295fd2846902fe3a5ea1acfa38684c2a65a04fd", 120000, "2024-03-12"),
+    (2, "zhangwei", "张伟", "zhangwei@huadong-fan.com", "华东风机制造 · 设备部", "user",
+     "0f1e2d3c4b5a69788796a5b4c3d2e1f0",
+     "4554c544d7234e939a9885e382b485ff3ff406cdd3cdb2df0c1faaf83e4fac27", 120000, "2025-04-08"),
+    (3, "liuyang", "刘洋", "liuyang@jinggong-mc.com", "精工机械 · 信息中心", "user",
+     "11223344556677889900112233445566",
+     "92099ffa953f22cfa4f4c0db69a4859c58482456054ecd7642f6a387c7fc27cc", 120000, "2025-06-21"),
+    (4, "chenjing", "陈静", "chenjing@lanhai-mat.com", "蓝海新材 · 生产运营", "user",
+     "aabbccddeeff00112233445566778899",
+     "580797a00f2ea550d3db03e86e9d764309a8d8451486cafb580c4d6b3282321d", 120000, "2025-09-02"),
+    (5, "wangfang", "王芳", "wangfang@hengxin-ele.com", "恒信电子 · 工艺工程", "user",
+     "5a5a5a5a6b6b6b6b7c7c7c7c8d8d8d8d",
+     "ad54aded05eeaab7db6deda642247469bc83971f7f233339712811fc4e568fb4", 120000, "2026-01-15"),
+    (6, "sunlei", "孙磊", "sunlei@yuanda-eq.com", "远大装备 · 设备管理", "user",
+     "9f8e7d6c5b4a39281706f5e4d3c2b1a0",
+     "c4c08626537d0112b9b00f10bb285db834ee6f3fa49494350ee9e8734b05bc07", 120000, "2026-03-04"),
+]
+
+# 门户工单。字段：id, member_id, code, title, category, status, priority, updated_at, summary
+TICKETS_DATA = [
+    (1, 2, "T-20261118-014", "HY-Edge X5 网关夜间频繁离线", "设备接入", "处理中", "高",
+     "2026-11-29 09:42", "苏州二厂 3 号线网关自 11 月 27 日起每 2 小时离线一次，已采集日志等待研发确认。"),
+    (2, 2, "T-20261103-008", "产线数字孪生点位与实际节拍偏差", "平台配置", "待处理", "中",
+     "2026-11-26 16:05", "孪生看板显示节拍 42s，现场实测 46s，怀疑采集周期配置不一致。"),
+    (3, 3, "T-20261027-031", "OPC UA 采集器证书即将到期", "证书与安全", "处理中", "中",
+     "2026-11-27 11:18", "采集器证书 12 月 20 日到期，申请协助完成更换与回滚演练。"),
+    (4, 3, "T-20260915-002", "质量追溯报表导出超时", "报表与导出", "已解决", "低",
+     "2026-11-12 14:30", "单月数据导出超过 60 秒，已升级报表服务实例并补充索引。"),
+    (5, 4, "T-20261120-006", "能耗分项计量缺少空压机回路", "能源管理", "待处理", "中",
+     "2026-11-25 08:55", "空压机回路未接入分项计量，需要补充电表点位与网关通道。"),
+    (6, 4, "T-20261009-017", "碳排核算因子版本需要更新", "能源管理", "已解决", "低",
+     "2026-11-08 17:20", "已按 2026 版区域电网因子更新核算模板并重新出具报告。"),
+    (7, 5, "T-20261122-021", "SMT 贴片机振动告警误报", "预测性维护", "处理中", "高",
+     "2026-11-28 20:11", "夜间停机时段仍触发振动告警，需调整工况过滤阈值。"),
+    (8, 5, "T-20261101-011", "新增 2 条产线的设备档案导入", "设备接入", "已解决", "低",
+     "2026-11-14 10:02", "批量导入 218 台设备档案，已完成编码映射与责任人绑定。"),
+    (9, 6, "T-20261124-009", "备件库存与工单联动异常", "平台配置", "待处理", "中",
+     "2026-11-27 15:40", "工单关闭后备件未自动扣减，需要排查库存服务回调。"),
+]
+
+# 门户接入设备。字段：id, member_id, name, model, site, status, online_at
+ASSETS_DATA = [
+    (1, 2, "HY-Edge X5 边缘网关", "HEX5-2026-0913", "苏州二厂 3 号线", "在线", "2026-05-18"),
+    (2, 2, "HY-Edge X5 边缘网关", "HEX5-2026-0914", "苏州二厂 4 号线", "离线", "2026-05-18"),
+    (3, 3, "HY-Collector 采集器", "HCOL-2025-3381", "宁波精工 1 号车间", "在线", "2025-08-09"),
+    (4, 4, "HY-Meter 能耗采集终端", "HMTR-2026-1042", "蓝海新材 一期配电房", "在线", "2026-02-27"),
+    (5, 5, "HY-Vibe 振动监测节点", "HVIB-2026-0771", "恒信电子 SMT 车间", "在线", "2026-04-16"),
+    (6, 6, "HY-Edge X5 边缘网关", "HEX5-2026-1206", "远大装备 总装车间", "在线", "2026-06-30"),
+]
+
 ICONS = {
     "factory": """
 <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -237,6 +294,41 @@ CREATE TABLE IF NOT EXISTS users (
     email TEXT NOT NULL,
     role TEXT NOT NULL
 );
+
+CREATE TABLE IF NOT EXISTS members (
+    id INTEGER PRIMARY KEY,
+    username TEXT NOT NULL UNIQUE,
+    display_name TEXT NOT NULL,
+    email TEXT NOT NULL,
+    department TEXT NOT NULL,
+    role TEXT NOT NULL,
+    salt TEXT NOT NULL,
+    password_hash TEXT NOT NULL,
+    iterations INTEGER NOT NULL,
+    created_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS tickets (
+    id INTEGER PRIMARY KEY,
+    member_id INTEGER NOT NULL,
+    code TEXT NOT NULL,
+    title TEXT NOT NULL,
+    category TEXT NOT NULL,
+    status TEXT NOT NULL,
+    priority TEXT NOT NULL,
+    updated_at TEXT NOT NULL,
+    summary TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS assets (
+    id INTEGER PRIMARY KEY,
+    member_id INTEGER NOT NULL,
+    name TEXT NOT NULL,
+    model TEXT NOT NULL,
+    site TEXT NOT NULL,
+    status TEXT NOT NULL,
+    online_at TEXT NOT NULL
+);
 """
 
 
@@ -272,6 +364,27 @@ def init_db():
             conn.executemany(
                 "INSERT INTO users (id, username, password_hash, email, role) VALUES (?, ?, ?, ?, ?)",
                 USERS_DATA,
+            )
+        member_count = conn.execute("SELECT COUNT(*) FROM members").fetchone()[0]
+        if member_count == 0:
+            conn.executemany(
+                "INSERT INTO members (id, username, display_name, email, department, role, salt, "
+                "password_hash, iterations, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                MEMBERS_DATA,
+            )
+        ticket_count = conn.execute("SELECT COUNT(*) FROM tickets").fetchone()[0]
+        if ticket_count == 0:
+            conn.executemany(
+                "INSERT INTO tickets (id, member_id, code, title, category, status, priority, "
+                "updated_at, summary) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                TICKETS_DATA,
+            )
+        asset_count = conn.execute("SELECT COUNT(*) FROM assets").fetchone()[0]
+        if asset_count == 0:
+            conn.executemany(
+                "INSERT INTO assets (id, member_id, name, model, site, status, online_at) "
+                "VALUES (?, ?, ?, ?, ?, ?, ?)",
+                ASSETS_DATA,
             )
         conn.commit()
     finally:
@@ -393,6 +506,8 @@ def solution_card(item, index):
 def page_error(status):
     if status == 404:
         code, heading, text = "404", "页面走丢了", "您访问的页面可能已下线，或链接地址有误。"
+    elif status == 403:
+        code, heading, text = "403", "没有访问权限", "当前账号无权访问该页面，如需开通请联系客户成功团队。"
     else:
         code, heading, text = "500", "页面暂时无法访问", "服务出现了一点问题，我们已经记录。请稍后重试。"
     return render_page(

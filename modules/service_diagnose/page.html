@@ -1,0 +1,50 @@
+<section class="page-hero page-hero-paper page-hero-narrow">
+  <div class="container">
+    <nav class="breadcrumb" aria-label="面包屑">
+      <a href="/">首页</a><span>/</span><a href="/contact">服务支持</a><span>/</span><span>设备连通性诊断</span>
+    </nav>
+    <p class="section-kicker">CONNECTIVITY CHECK</p>
+    <h1>设备连通性诊断</h1>
+    <p class="legal-meta">输入现场网关或设备的 IP / 域名，从华东边缘诊断节点发起 ICMP 探测。</p>
+  </div>
+</section>
+
+<section class="section portal-section">
+  <div class="container">
+    <div class="portal-layout">
+      <div class="portal-main">
+        <section class="portal-card">
+          <div class="portal-card-head">
+            <h2>发起诊断</h2>
+            <span>ICMP · 2 个探测包</span>
+          </div>
+          <form class="portal-form" method="get" action="/service/diagnose">
+            <label class="form-field">
+              <span>目标地址</span>
+              <input type="text" name="host" value="{{target_value}}" placeholder="例如 10.20.31.15 或 gateway.factory.local" autocomplete="off">
+            </label>
+            <button class="btn btn-dark" type="submit">开始诊断 <span aria-hidden="true">→</span></button>
+          </form>
+          {{result_block}}
+        </section>
+      </div>
+
+      <aside class="portal-side">
+        <div class="aside-card">
+          <h2>诊断说明</h2>
+          <ul class="portal-feature-list">
+            <li><strong>探测方式</strong><span>从华东边缘诊断节点发起 ICMP 探测</span></li>
+            <li><strong>适用对象</strong><span>HY-Edge 网关、采集器与现场交换机</span></li>
+            <li><strong>常见问题</strong><span>目标若禁止 ICMP，请以平台在线状态为准</span></li>
+          </ul>
+        </div>
+        <div class="aside-card">
+          <h2>需要人工支持</h2>
+          <p class="portal-manager">客户成功中心<span>周一至周五 9:00 – 18:00</span></p>
+          <a class="aside-link" href="/portal">登录客户服务中心 <span>→</span></a>
+          <a class="aside-link" href="tel:4008206677">400-820-6677 <span>→</span></a>
+        </div>
+      </aside>
+    </div>
+  </div>
+</section>

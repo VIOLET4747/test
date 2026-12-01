@@ -1,0 +1,10 @@
+{
+  "id": "resource_view",
+  "name": "产品资料查阅",
+  "route": "/resources/view",
+  "vuln_type": "任意文件读取",
+  "vuln_short": "LFI",
+  "description": "文件名被直接拼接到 downloads/ 目录路径，未做规范化与目录约束。关闭后校验路径边界与文件类型，只允许读取资料目录内的文本文件。",
+  "default_page_enabled": true,
+  "default_enabled": true
+}

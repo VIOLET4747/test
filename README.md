@@ -1,6 +1,6 @@
 # 泓远智联 · 企业官网风格漏洞靶场
 
-一个外观完整的工业企业官网，内部包含可开关的漏洞页面。项目使用 Python 标准库，无第三方依赖。
+一个外观完整的工业企业官网，包含客户服务中心与可开关的漏洞页面。平台鉴权使用 JWT，并故意留下弱密钥越权漏洞。项目使用 Python 标准库，无第三方依赖。
 
 > 仅用于本地教学与授权测试。默认只监听 `127.0.0.1`，请勿部署到公网。
 
@@ -14,39 +14,47 @@
 
 1. **公开官网不能出现“靶场 / 漏洞 / SQL 注入 / XSS”等字样。**  
    漏洞只能藏在正常业务页面里，不能破坏官网的真实感。
-2. **漏洞逻辑只能放在 `modules/<module_id>/handler.py`。**  
-   不要在 `app.py`、`sitecore.py` 或公共模板里直接加入新的漏洞。
+2. **页面漏洞逻辑只能放在 `modules/<module_id>/handler.py`。**  
+   不要在 `app.py`、`sitecore.py` 或公共模板里直接加入新的页面漏洞。  
+   例外：JWT 鉴权是跨页面的平台级能力，无法按页面模块拆分，实现在 `jwtcore.py` 与 `portal.py`，开关在控制台的「平台鉴权（JWT）」面板。
 3. **每个模块必须同时具备“漏洞实现”和“安全实现”。**  
-   控制台关闭「漏洞模式」后，页面仍要正常工作，并且不能被利用。
+   控制台关闭「漏洞模式」后，页面仍要正常工作，并且不能被利用。JWT 也必须保留可用的安全模式（随机密钥 + 完整声明校验 + 角色以数据库为准）。
 4. **控制台和题解页必须保持登录保护，并只允许本机访问。**  
-   不要移除 `/admin` 的认证、会话、限流或回环地址检查。
+   不要移除 `/admin` 的认证、登录限流或回环地址检查。控制台使用 JWT 凭证，但密码校验仍以 `config/admin.json` 中的 PBKDF2 哈希为准。
 5. **新增或修改漏洞后，必须同步更新题解页 `templates/guide.html` 和本 README。**
-6. **不要提交运行时文件**：`data/site.db`、`data/modules.json`、`__pycache__`、浏览器截图等。
-7. **不要在仓库里写明文密码或 Token。** 管理员密码只以 PBKDF2 哈希保存在 `config/admin.json`。
+6. **不要提交运行时文件**：`data/site.db`、`data/modules.json`、`data/auth.json`、`data/jwt_secret.key`、`__pycache__`、浏览器截图等。
+7. **不要在仓库里写明文密码或 Token。** 管理员密码只以 PBKDF2 哈希保存在 `config/admin.json`；门户成员密码只以 PBKDF2 哈希保存在 `members` 表。演示账号口令仅用于本地演练，写在题解页中。
 
 ### 常用文件
 
 | 文件 | 作用 |
 | --- | --- |
-| `app.py` | HTTP 服务、核心页面、管理员认证、模块加载、后台路由 |
-| `sitecore.py` | SQLite 初始化、新闻数据、通用模板渲染、卡片组件 |
+| `app.py` | HTTP 服务、核心页面、JWT 鉴权接线、模块加载、后台与门户路由 |
+| `sitecore.py` | SQLite 初始化、新闻/成员/工单数据、通用模板渲染、卡片组件 |
+| `jwtcore.py` | 极简 JWT（HS256）签发与校验，只用标准库 |
+| `portal.py` | 客户服务中心：JWT 策略、登录校验、工单看板与运营后台 |
 | `modules/<id>/handler.py` | 某个漏洞页面的业务逻辑与漏洞/安全双实现 |
 | `modules/<id>/page.html` | 某个漏洞页面的内容模板 |
 | `modules/<id>/module.json` | 某模块的 id、名称、路由、漏洞类型、默认状态 |
 | `templates/admin_login.html` | 管理员登录页 |
 | `templates/admin.html` | 控制台首页 |
 | `templates/guide.html` | 题解与配置页面 |
-| `static/site.css` | 官网样式 |
+| `templates/portal_*.html` | 客户门户的登录页、看板、运营后台 |
+| `static/site.css` | 官网与门户样式 |
 | `static/admin.css` | 控制台、登录页、题解页样式 |
 | `config/admin.json` | 管理员密码哈希（不保存明文） |
+| `config/jwt.json` | JWT 签发参数，含故意设置的弱密钥 |
+| `downloads/` | 产品资料查阅页面可读取的资料目录 |
 | `data/modules.json` | 自动生成，保存每个模块的 page/vuln 开关状态 |
-| `data/site.db` | 自动生成，包含新闻、用户表 |
+| `data/auth.json` | 自动生成，保存 JWT 鉴权模式（弱密钥 / 安全） |
+| `data/jwt_secret.key` | 自动生成，安全模式使用的随机密钥 |
+| `data/site.db` | 自动生成，包含新闻、旧用户表、门户成员、工单与设备 |
 
 ### 修改后的最低验证
 
 ```powershell
 # 1. 语法检查
-python -m compileall -q app.py sitecore.py modules tools
+python -m compileall -q app.py sitecore.py portal.py jwtcore.py modules tools
 
 # 2. 启动
 python app.py --open
@@ -59,6 +67,9 @@ python app.py --open
 #    关闭漏洞模式后同页面变为安全实现
 #    关闭页面访问后同路由返回 404
 #    恢复开关
+#    普通用户可登录 /portal，访问 /portal/admin 返回 403
+#    伪造 role=admin 的 token 可进入 /portal/admin 与 /admin
+#    切换到安全模式后同一伪造 token 失效
 ```
 
 更完整的检查清单见[开发与验证](#开发与验证)。
@@ -88,6 +99,7 @@ python app.py
 默认地址：
 
 - 官网：<http://127.0.0.1:8080>
+- 客户服务中心：<http://127.0.0.1:8080/portal>
 - 控制台：<http://127.0.0.1:8080/admin>
 - 题解与配置：<http://127.0.0.1:8080/admin/guide>
 
@@ -109,9 +121,10 @@ python app.py --open
 - 管理员账号：`admin`
 - 密码：由项目所有者保管，不在仓库中保存明文
 - 密码存储：PBKDF2-SHA256 + 随机盐，写入 `config/admin.json`
-- 会话：随机会话 Token，`HttpOnly` + `SameSite=Strict` Cookie，有效期 2 小时
-- 退出：控制台右上角「退出」
+- 登录凭证：JWT（HS256），写入 `hy_admin_token` Cookie，`HttpOnly` + `SameSite=Strict`，有效期 2 小时
+- 退出：控制台右上角「退出」，清除 Cookie
 - 限流：连续 8 次密码错误，当前 IP 锁定 10 分钟
+- 回环限制：`/admin/*` 只接受 127.0.0.1 访问
 
 需要重置密码时，在项目目录执行：
 
@@ -123,20 +136,80 @@ python tools/reset_admin_password.py
 
 ---
 
+## 平台鉴权（JWT）与客户服务中心
+
+控制台与客户服务中心共用一套 JWT 鉴权，实现放在 `jwtcore.py`（签发/校验）与 `portal.py`（策略与页面）。
+
+### 两种鉴权模式
+
+控制台首页的「平台鉴权（JWT）」面板可以切换，状态保存在 `data/auth.json`，切换后立即生效。
+
+| 模式 | 密钥 | 声明校验 | 角色来源 | 用途 |
+| --- | --- | --- | --- | --- |
+| 弱密钥模式（默认） | `config/jwt.json` 中的固定弱口令 | 不校验 `iss` / `exp` / `scope` | 直接采信 token 中的 `role` | 教学，可被越权 |
+| 安全模式 | `data/jwt_secret.key` 随机生成 | 校验 `iss` / `exp` / `scope` | 以 `members` 表为准 | 修复后的对照实现 |
+
+弱密钥模式是故意留下的漏洞：攻击者拿到任意普通用户的 token 后，可以离线爆破密钥、修改 `role` 为 `admin` 并重新签名，从而进入 `/portal/admin` 和 `/admin`。
+
+### 客户服务中心
+
+| 路由 | 说明 | 权限 |
+| --- | --- | --- |
+| `/portal/login` | 账号登录，签发 `hy_portal_token` | 公开 |
+| `/portal` | 我的工单、接入设备与账号信息 | 登录用户 |
+| `/portal/admin` | 全部成员、全部工单，可修改工单状态 | `role=admin` |
+| `/portal/logout` | 清除 Cookie | 登录用户 |
+
+演示账号（口令统一为 `Horizon@2026`，仅用于本地演练，与管理员密码无关）：
+
+| 账号 | 姓名 | 单位 | 角色 |
+| --- | --- | --- | --- |
+| `admin` | 系统管理员 | 平台运营部 | admin |
+| `zhangwei` | 张伟 | 华东风机制造 · 设备部 | user |
+| `liuyang` | 刘洋 | 精工机械 · 信息中心 | user |
+| `chenjing` | 陈静 | 蓝海新材 · 生产运营 | user |
+| `wangfang` | 王芳 | 恒信电子 · 工艺工程 | user |
+| `sunlei` | 孙磊 | 远大装备 · 设备管理 | user |
+
+成员、工单与设备数据在 `sitecore.py` 的 `MEMBERS_DATA` / `TICKETS_DATA` / `ASSETS_DATA` 中，首次启动写入 `members`、`tickets`、`assets` 表。密码只保存 PBKDF2 哈希。
+
+### 越权链路
+
+```text
+普通用户登录 /portal/login
+  └─ 得到 hy_portal_token（role=user, scope=portal）
+       ├─ 解码 payload：Base64URL，无需密钥
+       ├─ 爆破 HS256 密钥：字典命中 hy2026
+       └─ 改 role=admin 并重新签名
+            ├─ /portal/admin 由 403 变 200（客户数据、工单状态）
+            └─ 同一 token 放入 hy_admin_token 可直接进入 /admin（不校验 scope）
+```
+
+切换到安全模式后：签名密钥不匹配、`scope` 不匹配、角色以数据库为准，三条都会拦住伪造 token。
+
+> 安全模式下旧 token 全部失效。若用伪造凭证进入控制台，会掉回登录页；恢复默认模式执行 `python tools/reset_auth_mode.py`，或删除 `data/auth.json`。
+
+---
+
 ## 当前模块与题解摘要
 
 | 模块 | 页面 | 路由 | 类型 | 默认页面 | 默认漏洞 |
 | --- | --- | --- | --- | --- | --- |
 | `news_detail` | 新闻详情 | `/news/detail` | SQL 注入 | 上线 | 开启 |
 | `search` | 站内搜索 | `/search` | 反射型 XSS | 上线 | 开启 |
+| `service_diagnose` | 设备连通性诊断 | `/service/diagnose` | OS 命令注入 | 上线 | 开启 |
+| `resource_view` | 产品资料查阅 | `/resources/view` | 任意文件读取 | 上线 | 开启 |
+| 平台鉴权 | 客户服务中心 / 控制台 | `/portal/*`、`/admin` | JWT 弱密钥越权 | — | 开启（弱密钥模式） |
 
-每个模块在控制台有两个独立开关：
+每个页面模块在控制台有两个独立开关：
 
 | 页面访问 | 漏洞模式 | 效果 |
 | --- | --- | --- |
 | 上线 | 开启 | 页面可访问，可触发漏洞 |
 | 上线 | 关闭 | 页面正常，但使用安全实现 |
 | 下线 | 任意 | 路由返回 404 |
+
+JWT 不在模块列表中，使用「平台鉴权（JWT）」面板单独切换。
 
 完整题解、分步说明和可复制 Payload 在：
 
@@ -169,6 +242,39 @@ python tools/reset_admin_password.py
 
 对应代码：`modules/search/handler.py`。
 
+### 命令注入摘要
+
+入口：`/service/diagnose?host=...`
+
+```text
+# Windows
+/service/diagnose?host=127.0.0.1 & whoami
+/service/diagnose?host=127.0.0.1 & type ..\config\admin.json
+
+# Linux / macOS
+/service/diagnose?host=127.0.0.1; id
+/service/diagnose?host=127.0.0.1; cat config/admin.json
+```
+
+漏洞模式把输入拼进 `ping ... <host>` 并以 `shell=True` 执行；关闭后先做正则白名单，再以参数数组调用，不经过 shell。
+
+对应代码：`modules/service_diagnose/handler.py`。
+
+### 任意文件读取摘要
+
+入口：`/resources/view?file=...`
+
+```text
+/resources/view?file=hy-edge-x5-brief.txt
+/resources/view?file=../config/admin.json
+/resources/view?file=../data/site.db
+```
+
+漏洞模式直接拼接 `downloads/<file>`，`../` 可穿越到项目任意位置；关闭后拒绝路径分隔符与 `..`，解析路径并校验仍位于 `downloads/` 内，同时限制扩展名白名单。
+
+对应代码：`modules/resource_view/handler.py`。
+
+
 ---
 
 ## 运行架构
@@ -191,13 +297,25 @@ GET /news/detail?id=1
 ```text
 本地回环检查
   └─ /admin/login（无需登录）
-  └─ 其他 /admin/*（需要有效会话）
-       ├─ 校验 Cookie 中的随机 Token
-       ├─ 未登录 → 302/303 /admin/login
-       └─ 已登录 → 控制台 / 题解 / 开关接口
+  │    └─ 校验 config/admin.json 中的 PBKDF2 哈希
+  │         └─ 通过 → 签发 JWT（role=admin, scope=console）写入 hy_admin_token
+  └─ 其他 /admin/*（需要有效 JWT）
+       ├─ portal.verify_token(token, "console")
+       ├─ 未登录 / 校验失败 → 303 /admin/login
+       └─ 已登录 → 控制台 / 题解 / 开关接口 / 平台鉴权面板
 ```
 
-模块扫描发生在服务启动和点击「重新扫描模块」时。模块开关状态保存在 `data/modules.json`。
+门户认证流程：
+
+```text
+/portal/login
+  └─ 校验 members 表中的 PBKDF2 哈希
+       └─ 通过 → 签发 JWT（role=用户角色, scope=portal）写入 hy_portal_token
+/portal/*        → 需要有效 JWT
+/portal/admin/*  → 额外要求 role=admin（弱密钥模式下直接读 token 声明）
+```
+
+模块扫描发生在服务启动和点击「重新扫描模块」时。模块开关状态保存在 `data/modules.json`，鉴权模式保存在 `data/auth.json`。
 
 ---
 
@@ -205,8 +323,10 @@ GET /news/detail?id=1
 
 ```text
 hongyuan-site/
-├─ app.py                       # 服务、核心路由、认证、模块管理、后台
+├─ app.py                       # 服务、核心路由、JWT 接线、模块管理、后台与门户
 ├─ sitecore.py                  # SQLite、种子数据、模板渲染、通用组件
+├─ jwtcore.py                   # 极简 JWT（HS256）签发与校验
+├─ portal.py                    # 客户服务中心：鉴权策略、工单看板、运营后台
 ├─ modules/
 │  ├─ news_detail/
 │  │  ├─ module.json            # SQL 注入模块描述
@@ -216,24 +336,38 @@ hongyuan-site/
 │  │  ├─ module.json            # 反射型 XSS 模块描述
 │  │  ├─ handler.py
 │  │  └─ page.html
+│  ├─ service_diagnose/
+│  │  ├─ module.json            # OS 命令注入模块描述
+│  │  ├─ handler.py
+│  │  └─ page.html
+│  ├─ resource_view/
+│  │  ├─ module.json            # 任意文件读取模块描述
+│  │  ├─ handler.py
+│  │  └─ page.html
 │  └─ _template/                # 新模块骨架（不会被加载）
 ├─ templates/
 │  ├─ base.html                 # 全站公共页头页脚
 │  ├─ home.html / news.html / solutions.html / ...
-│  ├─ admin.html                # 控制台首页
+│  ├─ admin.html                # 控制台首页（含平台鉴权面板）
 │  ├─ admin_login.html          # 登录页
-│  └─ guide.html                # 题解与配置页
+│  ├─ guide.html                # 题解与配置页
+│  └─ portal_login.html / portal_dashboard.html / portal_admin.html
 ├─ static/
-│  ├─ site.css / site.js        # 官网样式与交互
+│  ├─ site.css / site.js        # 官网与门户样式与交互
 │  ├─ admin.css                 # 控制台/登录/题解样式
 │  └─ favicon.svg
 ├─ config/
-│  └─ admin.json                # 管理员密码哈希
+│  ├─ admin.json                # 管理员密码哈希
+│  └─ jwt.json                  # JWT 参数，含故意设置的弱密钥
+├─ downloads/                   # 产品资料查阅页面的资料目录
 ├─ tools/
-│  └─ reset_admin_password.py
+│  ├─ reset_admin_password.py
+│  └─ reset_auth_mode.py        # 恢复默认的弱密钥模式
 ├─ data/                        # 运行时自动生成
 │  ├─ site.db
-│  └─ modules.json
+│  ├─ modules.json
+│  ├─ auth.json
+│  └─ jwt_secret.key
 ├─ start.bat / 一键启动靶场.bat
 └─ README.md
 ```
@@ -580,10 +714,11 @@ else:
 
 数据库初始化在 `sitecore.py`：
 
-- `SCHEMA`：`news`、`users` 表
+- `SCHEMA`：`news`、`users`（旧 OA 演示数据，供 SQL 注入泄露）、`members`（门户账号）、`tickets`、`assets` 表
 - `NEWS_DATA`：种子新闻
-- `USERS_DATA`：SQL 注入演示用的用户数据
-- `init_db()`：首次启动时建库并插入种子数据
+- `USERS_DATA`：SQL 注入演示用的旧用户数据
+- `MEMBERS_DATA` / `TICKETS_DATA` / `ASSETS_DATA`：门户账号、工单与设备
+- `init_db()`：首次启动时建库并插入种子数据（表为空时才写入）
 
 重置全部运行时数据：
 
@@ -591,10 +726,17 @@ else:
 停止服务
 删除 data/site.db
 删除 data/modules.json
+删除 data/auth.json
 重新启动
 ```
 
-这会恢复初始新闻、用户和模块默认开关状态。`config/admin.json` 不受影响。
+这会恢复初始新闻、成员、工单、设备、模块默认开关与默认的弱密钥模式。`config/admin.json`、`config/jwt.json` 不受影响。
+
+只恢复鉴权模式（不动其他数据）：
+
+```powershell
+python tools/reset_auth_mode.py
+```
 
 ---
 
@@ -603,7 +745,7 @@ else:
 ### 语法检查
 
 ```powershell
-python -m compileall -q app.py sitecore.py modules tools
+python -m compileall -q app.py sitecore.py portal.py jwtcore.py modules tools
 ```
 
 ### 启动与登录
@@ -614,10 +756,20 @@ python app.py --open
 
 - 未登录访问 `/admin`：应跳转到 `/admin/login`
 - 登录页不应出现任何模块名或题解内容
-- 错误密码：提示错误，不创建会话
-- 正确密码：进入 `/admin`
+- 错误密码：提示错误，不签发 token
+- 正确密码：进入 `/admin`，响应头 `Set-Cookie: hy_admin_token=...`
 - `/admin/guide`：登录后可访问
 - 退出后再访问 `/admin`：重新要求登录
+
+### 门户与 JWT 检查
+
+1. 未登录访问 `/portal`：303 到 `/portal/login`
+2. 用 `zhangwei / Horizon@2026` 登录：303 到 `/portal`，写入 `hy_portal_token`
+3. `/portal/admin`：普通用户应返回 403
+4. 用 `config/jwt.json` 中的密钥把 payload 的 `role` 改为 `admin` 重新签名：`/portal/admin` 变 200
+5. 同一 token 放入 `hy_admin_token`：`/admin` 变 200（弱密钥模式不校验 scope）
+6. 控制台切到安全模式：上述伪造 token 全部失效，普通用户仍可正常登录 `/portal`
+7. 用 `python tools/reset_auth_mode.py` 恢复默认模式
 
 ### 模块检查
 
@@ -639,6 +791,9 @@ python app.py --open
 - `/contact`
 - `/privacy`
 - `/sitemap`
+- `/service/diagnose?host=127.0.0.1`
+- `/resources/view?file=hy-edge-x5-brief.txt`
+- `/portal/login`
 
 公开页面不应出现控制台、题解、漏洞类型等入口或字样。
 
@@ -650,6 +805,7 @@ python app.py --open
 - 控制台
 - 登录页
 - 题解页
+- 客户门户登录页与看板
 - 新模块页面
 
 ### 静态资源缓存
@@ -671,6 +827,11 @@ CSS/JS 由服务返回，默认 `Cache-Control: public, max-age=3600`。修改�
 | 题解页 404/跳登录 | 题解页需要登录；未登录会跳 `/admin/login` |
 | 题解 Payload 显示成 HTML | 代码块中的 `<` `>` 没有写成 `&lt;` `&gt;` |
 | 登录不上去 | 检查 `config/admin.json` 是否存在且格式正确；必要时重置密码并重启 |
+| 切到安全模式后进不去控制台 | 旧 token 已失效；用管理员密码重新登录，或执行 `python tools/reset_auth_mode.py` 恢复弱密钥模式 |
+| 门户账号登不上 | 演示口令为 `Horizon@2026`；连续 8 次失败按 IP 锁定 10 分钟，重启服务清除 |
+| 伪造 token 提示签名错误 | 检查 `config/jwt.json` 的 `weak_secret`，并确认 payload 段与签名段是同一份 JSON |
+| 关闭漏洞后命令注入仍执行 | 安全实现必须用参数数组并 `shell=False`，不能只做字符替换 |
+| 读取资料时 404 | 确认 `downloads/` 目录存在且文件名正确；页面只列出三份内置资料 |
 | 第二次启动失败 | 已有实例在运行；再次双击启动脚本会打开官网而不是重复启动 |
 | 页面中文乱码 | 所有文件保持 UTF-8；Windows 批处理已设置 UTF-8 |
 
@@ -697,11 +858,12 @@ git push
 
 提交前确认：
 
-- 没有 `data/site.db`、`data/modules.json`
+- 没有 `data/site.db`、`data/modules.json`、`data/auth.json`、`data/jwt_secret.key`
 - 没有 `__pycache__`
 - 没有明文密码、Token、真实客户数据
 - 题解和 README 已更新
 - 两个开关状态已测试并恢复
+- 平台鉴权已恢复为默认的弱密钥模式
 
 `config/admin.json` 会随仓库提交，因为它只包含密码哈希，且克隆后需要它才能登录。**不要**在仓库任何文件中写入明文密码。
 
@@ -723,7 +885,7 @@ git push
 - 参考 modules/_template/ 和已有模块的代码风格
 - 不要修改公开官网的视觉风格，不要暴露“靶场/漏洞”字样
 - 同步更新 templates/guide.html 和 README.md
-- 运行 python -m compileall -q app.py sitecore.py modules tools
+- 运行 python -m compileall -q app.py sitecore.py portal.py jwtcore.py modules tools
 - 验证页面上线/下线、漏洞开启/关闭四种状态
 - 不要提交 data/site.db 或 data/modules.json
 
@@ -734,8 +896,9 @@ git push
 
 ## 安全声明
 
-- 本项目故意包含 SQL 注入与 XSS，仅用于本地教学和授权测试。
-- 服务默认绑定 `127.0.0.1`；管理后台还有登录和回环地址限制。
+- 本项目故意包含 SQL 注入、XSS、OS 命令注入、任意文件读取与 JWT 弱密钥越权，仅用于本地教学和授权测试。
+- JWT 的弱密钥、无 scope 校验、角色直接采信 token 声明都是**故意**留下的漏洞，不要照搬到真实系统。
+- 服务默认绑定 `127.0.0.1`；管理后台还有登录和回环地址限制，但客户门户按公网业务系统的方式设计，JWT 漏洞在本地即可复现。
 - 不要把本项目部署到公网，不要用于真实业务系统。
 - 页面中的企业、人物、客户、备案号和数据均为虚构。
-- 仓库中的管理员配置只保存密码哈希；请使用强密码，并避免复用其他服务的密码。
+- 仓库中的管理员配置只保存密码哈希；门户演示账号口令仅用于本地演练，请勿复用。

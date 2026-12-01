@@ -1,0 +1,59 @@
+<section class="page-hero page-hero-paper page-hero-narrow portal-hero">
+  <div class="container">
+    <nav class="breadcrumb" aria-label="面包屑">
+      <a href="/">首页</a><span>/</span><a href="/portal">客户服务中心</a><span>/</span><span>运营后台</span>
+    </nav>
+    <div class="portal-hero-line">
+      <div>
+        <p class="section-kicker">OPERATIONS</p>
+        <h1>客户运营后台</h1>
+        <p class="legal-meta">当前登录：{{admin_name}} · 仅管理员可见</p>
+      </div>
+      <div class="portal-hero-actions">
+        <a class="btn btn-outline btn-sm" href="/portal">返回我的看板</a>
+        <form method="post" action="/portal/logout">
+          <button class="btn btn-outline btn-sm" type="submit">退出登录</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section portal-section">
+  <div class="container">
+    {{banner}}
+    {{auth_note}}
+
+    <div class="portal-stats">
+      <div class="portal-stat"><span>门户成员</span><strong>{{member_count}}</strong><small>含管理员账号</small></div>
+      <div class="portal-stat"><span>工单总数</span><strong>{{ticket_count}}</strong><small>全部客户</small></div>
+      <div class="portal-stat"><span>待处理</span><strong>{{pending_count}}</strong><small>处理中 {{working_count}} 条</small></div>
+    </div>
+
+    <section class="portal-card">
+      <div class="portal-card-head">
+        <h2>成员账号</h2>
+        <span>共 {{member_count}} 个账号</span>
+      </div>
+      <div class="portal-table-wrap">
+        <table class="data-table">
+          <thead><tr><th>姓名</th><th>单位</th><th>邮箱</th><th>角色</th><th>开通时间</th></tr></thead>
+          <tbody>{{member_rows}}</tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="portal-card">
+      <div class="portal-card-head">
+        <h2>全部工单</h2>
+        <span>可直接调整处理状态</span>
+      </div>
+      <div class="portal-table-wrap">
+        <table class="data-table">
+          <thead><tr><th>工单号</th><th>客户</th><th>标题</th><th>优先级</th><th>状态</th><th>更新时间</th></tr></thead>
+          <tbody>{{ticket_rows}}</tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+</section>

@@ -1,0 +1,6 @@
+{
+  "algorithm": "HS256",
+  "issuer": "horizon-portal",
+  "ttl": 7200,
+  "weak_secret": "hy2026"
+}

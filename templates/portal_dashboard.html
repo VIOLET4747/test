@@ -1,0 +1,80 @@
+<section class="page-hero page-hero-paper page-hero-narrow portal-hero">
+  <div class="container">
+    <nav class="breadcrumb" aria-label="面包屑">
+      <a href="/">首页</a><span>/</span><span>客户服务中心</span>
+    </nav>
+    <div class="portal-hero-line">
+      <div>
+        <p class="section-kicker">SERVICE OVERVIEW</p>
+        <h1>你好，{{user_name}}</h1>
+        <p class="legal-meta">{{user_meta}}</p>
+      </div>
+      <div class="portal-hero-actions">
+        {{admin_link}}
+        <form method="post" action="/portal/logout">
+          <button class="btn btn-outline btn-sm" type="submit">退出登录</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section portal-section">
+  <div class="container">
+    {{banner}}
+
+    <div class="portal-stats">
+      <div class="portal-stat"><span>我的工单</span><strong>{{stat_total}}</strong><small>全部服务记录</small></div>
+      <div class="portal-stat"><span>未关闭</span><strong>{{stat_open}}</strong><small>含待处理与处理中</small></div>
+      <div class="portal-stat"><span>接入设备</span><strong>{{stat_assets}}</strong><small>其中在线 {{stat_online}} 台</small></div>
+    </div>
+
+    <div class="portal-layout">
+      <div class="portal-main">
+        <section class="portal-card">
+          <div class="portal-card-head">
+            <h2>服务工单</h2>
+            <span>按更新时间排序</span>
+          </div>
+          <div class="portal-table-wrap">
+            <table class="data-table">
+              <thead><tr><th>工单号</th><th>标题</th><th>状态</th><th>更新时间</th></tr></thead>
+              <tbody>{{ticket_rows}}</tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="portal-card">
+          <div class="portal-card-head">
+            <h2>接入设备</h2>
+            <span>共 {{stat_assets}} 台</span>
+          </div>
+          <div class="portal-table-wrap">
+            <table class="data-table">
+              <thead><tr><th>设备</th><th>型号</th><th>现场</th><th>状态</th></tr></thead>
+              <tbody>{{asset_rows}}</tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+
+      <aside class="portal-side">
+        <div class="aside-card">
+          <h2>账号信息</h2>
+          <dl class="portal-meta-list">
+            <div><dt>账号</dt><dd>{{account_username}}</dd></div>
+            <div><dt>单位</dt><dd>{{account_dept}}</dd></div>
+            <div><dt>邮箱</dt><dd>{{account_email}}</dd></div>
+            <div><dt>角色</dt><dd>{{account_role}}</dd></div>
+          </dl>
+        </div>
+        <div class="aside-card">
+          <h2>专属服务经理</h2>
+          <p class="portal-manager">周航<span>客户成功 · 华东区</span></p>
+          <a class="aside-link" href="mailto:support@horizon-iiot.com">support@horizon-iiot.com <span>→</span></a>
+          <a class="aside-link" href="tel:4008206677">400-820-6677 <span>→</span></a>
+        </div>
+      </aside>
+    </div>
+  </div>
+</section>

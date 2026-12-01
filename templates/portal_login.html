@@ -1,0 +1,51 @@
+<section class="page-hero page-hero-paper page-hero-narrow">
+  <div class="container">
+    <nav class="breadcrumb" aria-label="面包屑">
+      <a href="/">首页</a><span>/</span><span>客户服务中心</span>
+    </nav>
+    <p class="section-kicker">CUSTOMER PORTAL</p>
+    <h1>客户服务中心</h1>
+    <p class="legal-meta">使用项目交付时开通的账号登录，查看服务工单、设备状态与运维记录。</p>
+  </div>
+</section>
+
+<section class="section portal-section">
+  <div class="container portal-auth-layout">
+    <div class="portal-card portal-card-form">
+      <div class="portal-card-head">
+        <h2>账号登录</h2>
+        <span>客户服务中心</span>
+      </div>
+      {{login_banner}}
+      <form class="portal-form" method="post" action="/portal/login">
+        <label class="form-field">
+          <span>账号</span>
+          <input type="text" name="username" placeholder="请输入账号" autocomplete="username" required autofocus>
+        </label>
+        <label class="form-field">
+          <span>密码</span>
+          <input type="password" name="password" placeholder="请输入密码" autocomplete="current-password" required>
+        </label>
+        <button class="btn btn-dark btn-submit" type="submit">登录 <span aria-hidden="true">→</span></button>
+        <p class="form-note">账号由项目交付时开通，忘记密码请联系您的客户成功经理。</p>
+      </form>
+    </div>
+
+    <aside class="portal-side">
+      <div class="aside-card">
+        <h2>登录后可查看</h2>
+        <ul class="portal-feature-list">
+          <li><strong>服务工单</strong><span>处理进度、责任人与历史记录</span></li>
+          <li><strong>接入设备</strong><span>网关、采集器与在线状态</span></li>
+          <li><strong>运维记录</strong><span>巡检、升级与故障处理留痕</span></li>
+        </ul>
+      </div>
+      <div class="aside-card">
+        <h2>需要帮助</h2>
+        <p class="portal-manager">客户成功中心<span>周一至周五 9:00 – 18:00</span></p>
+        <a class="aside-link" href="tel:4008206677">400-820-6677 <span>→</span></a>
+        <a class="aside-link" href="mailto:support@horizon-iiot.com">support@horizon-iiot.com <span>→</span></a>
+      </div>
+    </aside>
+  </div>
+</section>

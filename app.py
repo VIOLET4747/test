@@ -15,7 +15,6 @@ import importlib.util
 import json
 import mimetypes
 import os
-import secrets
 import socket
 import sqlite3
 import sys
@@ -29,6 +28,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, quote, unquote, urlparse
 
+import portal
 import sitecore
 from sitecore import (
     BASE_DIR,
@@ -57,13 +57,14 @@ MODULE_STATE_PATH = DATA_DIR / "modules.json"
 CONFIG_DIR = BASE_DIR / "config"
 ADMIN_CONFIG_PATH = CONFIG_DIR / "admin.json"
 ADMIN_SESSION_TTL = 2 * 60 * 60
-ADMIN_COOKIE_NAME = "hy_admin_session"
+ADMIN_COOKIE_NAME = "hy_admin_token"
+PORTAL_COOKIE_NAME = "hy_portal_token"
 ADMIN_LOGIN_WINDOW = 10 * 60
 ADMIN_LOGIN_MAX_FAILURES = 8
 
 ADMIN_CREDENTIALS = None
-ADMIN_SESSIONS = {}
 ADMIN_LOGIN_FAILURES = {}
+PORTAL_LOGIN_FAILURES = {}
 AUTH_LOCK = threading.Lock()
 
 
@@ -100,50 +101,30 @@ def verify_admin_credentials(username, password):
         return False
 
 
-def create_admin_session():
-    token = secrets.token_urlsafe(32)
-    with AUTH_LOCK:
-        ADMIN_SESSIONS[token] = time.time() + ADMIN_SESSION_TTL
-    return token
+def admin_identity(token):
+    """控制台身份：JWT 校验通过且角色为 admin 才算登录。"""
+    identity = portal.verify_token(token, "console")
+    if not identity or identity.get("role") != "admin":
+        return None
+    return identity
 
 
-def admin_session_valid(token):
-    if not token:
-        return False
+def login_is_locked(failures, client_ip):
     now = time.time()
     with AUTH_LOCK:
-        expires = ADMIN_SESSIONS.get(token)
-        if not expires:
-            return False
-        if expires < now:
-            ADMIN_SESSIONS.pop(token, None)
-            return False
-        return True
-
-
-def destroy_admin_session(token):
-    if not token:
-        return
-    with AUTH_LOCK:
-        ADMIN_SESSIONS.pop(token, None)
-
-
-def login_is_locked(client_ip):
-    now = time.time()
-    with AUTH_LOCK:
-        attempts = [stamp for stamp in ADMIN_LOGIN_FAILURES.get(client_ip, []) if now - stamp < ADMIN_LOGIN_WINDOW]
-        ADMIN_LOGIN_FAILURES[client_ip] = attempts
+        attempts = [stamp for stamp in failures.get(client_ip, []) if now - stamp < ADMIN_LOGIN_WINDOW]
+        failures[client_ip] = attempts
         return len(attempts) >= ADMIN_LOGIN_MAX_FAILURES
 
 
-def record_login_failure(client_ip):
+def record_login_failure(failures, client_ip):
     with AUTH_LOCK:
-        ADMIN_LOGIN_FAILURES.setdefault(client_ip, []).append(time.time())
+        failures.setdefault(client_ip, []).append(time.time())
 
 
-def clear_login_failures(client_ip):
+def clear_login_failures(failures, client_ip):
     with AUTH_LOCK:
-        ADMIN_LOGIN_FAILURES.pop(client_ip, None)
+        failures.pop(client_ip, None)
 
 
 # ---------------------------------------------------------------------------
@@ -504,9 +485,65 @@ def admin_banner(query):
         return '<div class="admin-toast is-success">模块设置已保存，立即生效。</div>'
     if query.get("reloaded", ["0"])[0] == "1":
         return '<div class="admin-toast is-success">已重新扫描 modules/ 目录。</div>'
+    if query.get("auth", ["0"])[0] == "1":
+        return '<div class="admin-toast is-success">平台鉴权模式已切换，已重新签发当前登录凭证。</div>'
     if query.get("error", ["0"])[0] == "1":
         return '<div class="admin-toast is-error">操作失败：未找到指定模块。</div>'
     return ""
+
+
+def admin_auth_panel():
+    """控制台中的「平台鉴权」卡片。JWT 属于平台级能力，不按页面模块拆分。"""
+    vuln = portal.auth_vuln_enabled()
+    state_class = "is-on" if vuln else "is-off"
+    state_text = "弱密钥模式" if vuln else "安全模式"
+    next_value = "0" if vuln else "1"
+    if vuln:
+        detail = (
+            "使用 <code>config/jwt.json</code> 中的固定密钥签名，且不校验 <code>iss</code> / "
+            "<code>exp</code> / <code>scope</code>，角色直接采信 token 中的 <code>role</code> 声明。"
+            "控制台与客户门户共用同一套密钥。"
+        )
+        action = "切换到安全模式"
+    else:
+        detail = (
+            "使用首次启动时随机生成的密钥签名，校验 <code>iss</code> / <code>exp</code> / "
+            "<code>scope</code>，且角色以数据库为准。篡改 token 或跨 scope 使用都会失败。"
+        )
+        action = "切换到弱密钥模式"
+    return f"""
+<section class="admin-panel">
+  <div class="admin-panel-head">
+    <div>
+      <h2>平台鉴权（JWT）</h2>
+      <p>控制台与客户服务中心共用一套 JWT 鉴权，切换后立即生效。</p>
+    </div>
+    <span class="admin-legend"><i class="is-on"></i>弱密钥 <i class="is-off"></i>安全</span>
+  </div>
+  <div class="module-list">
+    <article class="module-card">
+      <div class="module-main">
+        <div class="module-title-line">
+          <span class="vuln-badge">JWT</span>
+          <h2>登录凭证签名策略</h2>
+          <span class="module-state {state_class}"><i></i>{state_text}</span>
+        </div>
+        <p class="module-route"><code>config/jwt.json</code><span>HS256 · 有效期 2 小时</span></p>
+        <p class="module-desc">{detail}</p>
+      </div>
+      <div class="module-side">
+        <div class="module-switch-group">
+          <span class="switch-caption">鉴权<small>{state_text}</small></span>
+          <form method="post" action="/admin/auth">
+            <input type="hidden" name="enabled" value="{next_value}">
+            <button class="switch {state_class}" type="submit" aria-label="{action}" title="{action}"><span></span></button>
+          </form>
+        </div>
+        <a class="module-link" href="/portal" target="_blank" rel="noopener">打开客户门户 ↗</a>
+      </div>
+    </article>
+  </div>
+</section>"""
 
 
 def admin_module_rows(manager):
@@ -609,6 +646,7 @@ def page_admin(query, manager):
         module_count=len(manager.modules),
         page_count=manager.page_count,
         vuln_count=manager.vuln_count,
+        auth_panel=admin_auth_panel(),
         admin_banner=admin_banner(query),
         load_errors=errors,
     )
@@ -656,6 +694,10 @@ class SiteHandler(BaseHTTPRequestHandler):
                     self._send_html(404, page_error(404))
                     return
                 self._handle_admin(method, path, query)
+                return
+
+            if path == "/portal" or path.startswith("/portal/"):
+                self._handle_portal(method, path, query)
                 return
 
             if method == "POST":
@@ -728,12 +770,25 @@ class SiteHandler(BaseHTTPRequestHandler):
             if method != "POST":
                 self._send_html(405, page_error(404))
                 return
-            destroy_admin_session(self._admin_token())
-            self._redirect("/admin/login", clear_cookie=True)
+            self._redirect("/admin/login", cookies=[self._cookie(ADMIN_COOKIE_NAME, "", "/admin", 0, "Strict")])
             return
 
         if method == "GET" and path in ("/admin/guide", "/admin/guide/"):
             self._send_html(200, page_guide())
+            return
+        if method == "POST" and path == "/admin/auth":
+            form = self._read_form()
+            enabled = form.get("enabled", ["0"])[0] == "1"
+            # 先按当前模式确认身份，再切换模式，最后用新密钥重新签发凭证。
+            identity = self._admin_identity()
+            portal.set_auth_vuln(enabled)
+            cookies = []
+            if identity:
+                member = portal.get_member(identity["username"])
+                if member and member.get("role") == "admin":
+                    token = portal.issue_token(member, "console")
+                    cookies.append(self._cookie(ADMIN_COOKIE_NAME, token, "/admin", ADMIN_SESSION_TTL, "Strict"))
+            self._redirect("/admin?auth=1", cookies=cookies)
             return
         if method == "POST" and path == "/admin/toggle":
             form = self._read_form()
@@ -758,32 +813,133 @@ class SiteHandler(BaseHTTPRequestHandler):
             return
         self._send_html(200, page_admin(query, self.manager))
 
-    def _admin_token(self):
+    def _cookie(self, name, value, path, max_age, same_site="Lax"):
+        parts = ["%s=%s" % (name, value), "Path=%s" % path, "HttpOnly", "SameSite=%s" % same_site]
+        if max_age is not None:
+            parts.append("Max-Age=%d" % int(max_age))
+        return "; ".join(parts)
+
+    def _read_cookie(self, name):
         raw = self.headers.get("Cookie", "")
         for part in raw.split(";"):
-            name, separator, value = part.strip().partition("=")
-            if separator and name == ADMIN_COOKIE_NAME:
+            key, separator, value = part.strip().partition("=")
+            if separator and key == name:
                 return value
         return None
 
+    def _admin_token(self):
+        return self._read_cookie(ADMIN_COOKIE_NAME)
+
+    def _portal_token(self):
+        return self._read_cookie(PORTAL_COOKIE_NAME)
+
+    def _admin_identity(self):
+        return admin_identity(self._admin_token())
+
     def _is_admin_authenticated(self):
-        return admin_session_valid(self._admin_token())
+        return self._admin_identity() is not None
+
+    def _portal_user(self):
+        return portal.current_user(self._portal_token(), "portal")
 
     def _handle_admin_login(self):
         client_ip = self.client_address[0]
-        if login_is_locked(client_ip):
+        if login_is_locked(ADMIN_LOGIN_FAILURES, client_ip):
             self._redirect("/admin/login?locked=1")
             return
         form = self._read_form()
         username = form.get("username", [""])[0].strip()[:128]
         password = form.get("password", [""])[0][:512]
         if verify_admin_credentials(username, password):
-            clear_login_failures(client_ip)
-            token = create_admin_session()
-            self._redirect("/admin", set_cookie=token)
+            clear_login_failures(ADMIN_LOGIN_FAILURES, client_ip)
+            member = portal.get_member(username) or {
+                "username": username,
+                "display_name": "系统管理员",
+                "role": "admin",
+            }
+            token = portal.issue_token(member, "console")
+            self._redirect(
+                "/admin",
+                cookies=[self._cookie(ADMIN_COOKIE_NAME, token, "/admin", ADMIN_SESSION_TTL, "Strict")],
+            )
         else:
-            record_login_failure(client_ip)
+            record_login_failure(ADMIN_LOGIN_FAILURES, client_ip)
             self._redirect("/admin/login?error=1")
+
+    def _handle_portal_login(self):
+        client_ip = self.client_address[0]
+        if login_is_locked(PORTAL_LOGIN_FAILURES, client_ip):
+            self._redirect("/portal/login?locked=1")
+            return
+        form = self._read_form()
+        username = form.get("username", [""])[0].strip()[:128]
+        password = form.get("password", [""])[0][:512]
+        member = portal.authenticate(username, password)
+        if member:
+            clear_login_failures(PORTAL_LOGIN_FAILURES, client_ip)
+            token = portal.issue_token(member, "portal")
+            ttl = int(portal.CONFIG.get("ttl") or 7200)
+            self._redirect("/portal", cookies=[self._cookie(PORTAL_COOKIE_NAME, token, "/", ttl)])
+        else:
+            record_login_failure(PORTAL_LOGIN_FAILURES, client_ip)
+            self._redirect("/portal/login?error=1")
+
+    def _handle_portal(self, method, path, query):
+        if path in ("/portal/login", "/portal/login/"):
+            if method == "GET":
+                if self._portal_user():
+                    self._redirect("/portal")
+                    return
+                self._send_html(200, portal.page_login(query))
+                return
+            if method == "POST":
+                self._handle_portal_login()
+                return
+            self._send_html(405, page_error(404))
+            return
+
+        user = self._portal_user()
+        if not user:
+            self._redirect("/portal/login")
+            return
+
+        if path == "/portal/logout":
+            if method != "POST":
+                self._send_html(405, page_error(404))
+                return
+            self._redirect("/portal/login", cookies=[self._cookie(PORTAL_COOKIE_NAME, "", "/", 0)])
+            return
+
+        if path in ("/portal", "/portal/"):
+            if method != "GET":
+                self._send_html(405, page_error(404))
+                return
+            self._send_html(200, portal.page_dashboard(user, query))
+            return
+
+        if path in ("/portal/admin", "/portal/admin/"):
+            if user.get("role") != "admin":
+                self._send_html(403, page_error(403))
+                return
+            if method != "GET":
+                self._send_html(405, page_error(404))
+                return
+            self._send_html(200, portal.page_admin(user, query))
+            return
+
+        if path == "/portal/admin/ticket":
+            if user.get("role") != "admin":
+                self._send_html(403, page_error(403))
+                return
+            if method != "POST":
+                self._send_html(405, page_error(404))
+                return
+            form = self._read_form()
+            ok = portal.update_ticket_status(form.get("id", [""])[0], form.get("status", [""])[0])
+            self._redirect("/portal/admin?saved=1" if ok else "/portal/admin?error=1")
+            return
+
+        self._send_html(404, page_error(404))
 
     def _read_form(self):
         try:
@@ -812,21 +968,11 @@ class SiteHandler(BaseHTTPRequestHandler):
             return
         self._redirect("/contact?sent=1")
 
-    def _redirect(self, location, set_cookie=None, clear_cookie=False):
+    def _redirect(self, location, cookies=None):
         self.send_response(303)
         self.send_header("Location", location)
-        if set_cookie:
-            self.send_header(
-                "Set-Cookie",
-                "%s=%s; Path=/admin; HttpOnly; SameSite=Strict; Max-Age=%d"
-                % (ADMIN_COOKIE_NAME, set_cookie, ADMIN_SESSION_TTL),
-            )
-        elif clear_cookie:
-            self.send_header(
-                "Set-Cookie",
-                "%s=; Path=/admin; HttpOnly; SameSite=Strict; Max-Age=0"
-                % ADMIN_COOKIE_NAME,
-            )
+        for cookie in cookies or []:
+            self.send_header("Set-Cookie", cookie)
         self.send_header("Content-Length", "0")
         self.end_headers()
 

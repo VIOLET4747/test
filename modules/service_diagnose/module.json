@@ -1,0 +1,10 @@
+{
+  "id": "service_diagnose",
+  "name": "设备连通性诊断",
+  "route": "/service/diagnose",
+  "vuln_type": "OS 命令注入",
+  "vuln_short": "RCE",
+  "description": "诊断目标被直接拼接到 ping 命令中并由 shell 执行。关闭后仅接受合法 IP/域名，并以参数数组方式调用，不经过 shell。",
+  "default_page_enabled": true,
+  "default_enabled": true
+}
